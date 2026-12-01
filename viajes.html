@@ -65,6 +65,7 @@
     #screen-cargar.active{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:14px;align-items:start}
     #screen-cargar .card{margin-bottom:0}
     .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #screen-mes .metric-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
     .lista-viajes{display:none}
     .tabla-viajes{display:block}
   }
@@ -76,6 +77,7 @@
     <button class="tab active" onclick="ver('cargar',this)">➕ Cargar</button>
     <button class="tab" onclick="ver('mes',this)">📋 Viajes</button>
     <button class="tab" onclick="ver('anual',this)">📊 Anual</button>
+    <button class="tab" onclick="ver('gasoil',this)">⛽ Gas oil</button>
     <button class="tab" onclick="ver('config',this)">⚙️ Config</button>
   </div>
 
@@ -131,6 +133,7 @@
       <div class="metric"><div class="metric-label">Ingreso</div><div class="metric-value" id="m-ing">—</div><div class="metric-sub">sin IVA</div></div>
       <div class="metric"><div class="metric-label">Lavados</div><div class="metric-value" id="m-lav">—</div><div class="metric-sub" id="m-lavkm">—</div></div>
       <div class="metric"><div class="metric-label">Peajes</div><div class="metric-value" id="m-pea">—</div><div class="metric-sub" id="m-peakm">—</div></div>
+      <div class="metric"><div class="metric-label">Gas oil</div><div class="metric-value" id="m-go">—</div><div class="metric-sub" id="m-gosub">—</div></div>
     </div>
     <div class="lista-viajes" id="lista-mes"></div>
     <div class="card tabla-viajes"><div class="scroll"><table id="tabla-mes"></table></div></div>
@@ -153,6 +156,26 @@
     <div class="card"><p class="section-title">Semirremolques</p><div class="scroll"><table id="anual-se"></table></div></div>
   </div>
 
+  <!-- GAS OIL -->
+  <div id="screen-gasoil" class="screen">
+    <div class="card">
+      <div class="filtros">
+        <select id="g-periodo" onchange="renderGasoil()"></select>
+        <select id="g-tractor" onchange="renderGasoil()"><option value="">Todos los tractores</option></select>
+        <button class="btn-green" onclick="exportarGasoil()">📥 Excel</button>
+      </div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">Litros de gas oil</div><div class="metric-value" id="g-lts">—</div><div class="metric-sub" id="g-ltssub">—</div></div>
+      <div class="metric"><div class="metric-label">Costo gas oil</div><div class="metric-value" id="g-costo">—</div><div class="metric-sub" id="g-costosub">—</div></div>
+      <div class="metric"><div class="metric-label">Km por litro</div><div class="metric-value" id="g-kml">—</div><div class="metric-sub">promedio de los viajes</div></div>
+      <div class="metric"><div class="metric-label">Costo GO por km</div><div class="metric-value" id="g-pkm">—</div><div class="metric-sub">km totales</div></div>
+    </div>
+    <div class="card"><p class="section-title">Promedio por viaje, según destino</p><div class="scroll"><table id="g-destinos"></table></div></div>
+    <div class="card"><p class="section-title">Por camión</p><div class="scroll"><table id="g-camiones"></table></div></div>
+    <div class="card"><p class="nota"><strong>Cómo se calcula:</strong> con las cargas de gas oil de cada camión se arma su rendimiento real entre dos cargas de <em>tanque lleno</em> (km del cuentakilómetros ÷ litros cargados en ese período, sumando las recargas parciales). A cada viaje se le aplica el rendimiento del período en que se hizo: litros = km totales del viaje ÷ km por litro. El costo usa el precio del gas oil vigente en esa fecha (Config). Si un viaje todavía no tiene un período cerrado (no volvió a llenar el tanque), se usa el promedio de los últimos 90 días de ese camión y se marca como <em>estimado</em>.</p></div>
+  </div>
+
   <!-- CONFIG -->
   <div id="screen-config" class="screen">
     <div class="card">
@@ -168,6 +191,20 @@
         <div><label>Triple $/km</label><input type="number" id="t-triple"></div>
       </div>
       <button class="btn-primary" onclick="guardarTarifa()">Agregar tarifa</button>
+    </div>
+    <div class="card">
+      <p class="section-title">Precio del gas oil (por litro)</p>
+      <div id="lista-precios"></div>
+      <p class="nota" style="margin:10px 0 6px">Cada vez que cambia el precio, cargá el nuevo con la fecha desde la que rige. Los viajes anteriores mantienen su precio.</p>
+      <div class="fila2">
+        <div><label>Desde</label><input type="date" id="p-desde"></div>
+        <div></div>
+      </div>
+      <div class="fila2">
+        <div><label>Común $/litro</label><input type="number" id="p-comun" inputmode="decimal"></div>
+        <div><label>Premium $/litro</label><input type="number" id="p-premium" inputmode="decimal"></div>
+      </div>
+      <button class="btn-primary" onclick="guardarPrecio()">Agregar precio</button>
     </div>
     <div class="card">
       <p class="section-title">Destinos</p>
@@ -196,6 +233,7 @@ const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','ILC195','FHQ
 const SEMIS = ['AF410OZ','AF505BN','AH139PO','AI080DL','AC877SB','AC007MG','NSN381','AI129JC','IQP194'];
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let destinos = [], tarifas = [], viajes = [], editando = null;
+let cargasGO = [], preciosGO = [], tramosGO = {}, goViaje = {};
 const usuario = localStorage.getItem('sis_user') || localStorage.getItem('comb_user') || '';
 
 const $ = id => document.getElementById(id);
@@ -212,6 +250,7 @@ function ver(nombre, el){
   $('screen-'+nombre).classList.add('active'); el.classList.add('active');
   if(nombre==='mes') renderMes();
   if(nombre==='anual') renderAnual();
+  if(nombre==='gasoil') renderGasoil();
   if(nombre==='config') renderConfig();
 }
 
@@ -228,6 +267,13 @@ async function cargarTodo(){
     return false;
   }
   destinos = d.data; tarifas = t.data; viajes = v.data;
+  const [c,p] = await Promise.all([
+    sb.from('cargas').select('unidad,km,litros,fecha,hora,tipo,carga_tipo,surtidor_inicio'),
+    sb.from('precios_gasoil').select('*').order('desde')
+  ]);
+  cargasGO = c.error ? [] : (c.data||[]);
+  preciosGO = p.error ? [] : (p.data||[]);
+  calcularGasoil();
   return true;
 }
 
@@ -240,6 +286,7 @@ function iniciarSelects(){
   $('f-mes').innerHTML = meses.map(m=>{ const [y,mo]=m.split('-'); return `<option value="${m}">${MESES[mo-1]} ${y}</option>`; }).join('');
   const anios = [...new Set([hoyISO().slice(0,4), ...viajes.map(v=>v.fecha.slice(0,4))])].sort().reverse();
   $('f-anio').innerHTML = anios.map(a=>`<option>${a}</option>`).join('');
+  iniciarSelectGasoil();
 }
 
 function tarifaPara(fecha){
@@ -327,7 +374,8 @@ function itemViaje(v){
     <div class="v-top">
       <div><span class="v-pat">${v.tractor}</span> <span class="nota">${v.semi||''}</span>
         <div class="v-det">${fFecha(v.fecha)} · ${v.destino} ${v.tarifa_km>4000?'<span class="badge badge-t">Triple</span>':''}</div>
-        <div class="v-det">${mil(num(v.km_cargados)+num(v.km_vacios))} km${v.lavado?' · lavado '+pesos(v.lavado):''}${v.peaje?' · peaje '+pesos(v.peaje):''}${v.obs?' · '+v.obs:''}</div></div>
+        <div class="v-det">${mil(num(v.km_cargados)+num(v.km_vacios))} km${v.lavado?' · lavado '+pesos(v.lavado):''}${v.peaje?' · peaje '+pesos(v.peaje):''}${v.obs?' · '+v.obs:''}</div>
+        <div class="v-det">${goTxt(v)}</div></div>
       <div class="v-ing">${pesos(v.ingreso)}</div>
     </div>
     <div class="acciones"><button class="b-edit" onclick="editar(${v.id})">Editar</button><button class="b-del" onclick="borrar(${v.id})">Borrar</button></div>
@@ -351,13 +399,18 @@ function renderMes(){
   $('m-ing').textContent = millones(T.ing);
   $('m-lav').textContent = millones(T.lav); $('m-lavkm').textContent = T.kmc? pesos(T.lav/T.kmc,1)+' por km cargado' : '—';
   $('m-pea').textContent = millones(T.pea); $('m-peakm').textContent = kmt? pesos(T.pea/kmt,1)+' por km total' : '—';
+  const G = sumGO(vs);
+  $('m-go').textContent = G.costo ? millones(G.costo) : mil(G.lts)+' lts';
+  $('m-gosub').textContent = G.costo ? mil(G.lts)+' lts · '+(T.ing?(G.costo/T.ing*100).toLocaleString('es-AR',{maximumFractionDigits:1})+'% del ingreso':'') : (G.n?'cargá el precio en Config':'sin datos de carga');
   $('lista-mes').innerHTML = vs.slice().reverse().map(itemViaje).join('') || '<div class="card nota" style="text-align:center">Sin viajes en este mes</div>';
-  $('tabla-mes').innerHTML = '<tr><th class="l">Fecha</th><th class="l">Tractor</th><th class="l">Semi</th><th class="l">Destino</th><th>Lavado</th><th>Km carg.</th><th>Km vac.</th><th>Km total</th><th>Tarifa</th><th>Arranque</th><th>Ingreso</th><th>Peaje</th><th class="l">Obs.</th><th></th></tr>' +
+  $('tabla-mes').innerHTML = '<tr><th class="l">Fecha</th><th class="l">Tractor</th><th class="l">Semi</th><th class="l">Destino</th><th>Lavado</th><th>Km carg.</th><th>Km vac.</th><th>Km total</th><th>Tarifa</th><th>Arranque</th><th>Ingreso</th><th>Peaje</th><th>Km/l</th><th>Lts GO</th><th>$ GO</th><th class="l">Obs.</th><th></th></tr>' +
     vs.map(v=>`<tr><td class="l">${fFecha(v.fecha)}</td><td class="l"><strong>${v.tractor}</strong></td><td class="l">${v.semi||''}</td><td class="l">${v.destino}</td>
       <td>${v.lavado?mil(v.lavado):''}</td><td>${mil(v.km_cargados)}</td><td>${mil(v.km_vacios)}</td><td>${mil(num(v.km_cargados)+num(v.km_vacios))}</td>
-      <td>${pesos(v.tarifa_km,v.tarifa_km%1?2:0)}</td><td>${v.arranque?mil(v.arranque):''}</td><td><strong>${pesos(v.ingreso)}</strong></td><td>${v.peaje?mil(v.peaje):''}</td><td class="l nota">${v.obs||''}</td>
+      <td>${pesos(v.tarifa_km,v.tarifa_km%1?2:0)}</td><td>${v.arranque?mil(v.arranque):''}</td><td><strong>${pesos(v.ingreso)}</strong></td><td>${v.peaje?mil(v.peaje):''}</td>
+      ${(g=>g?`<td>${g.kml.toLocaleString('es-AR',{maximumFractionDigits:2})}${g.estimado?'*':''}</td><td>${mil(g.litros)}</td><td>${g.costo?mil(g.costo):''}</td>`:'<td class="nota">—</td><td></td><td></td>')(goViaje[v.id])}
+      <td class="l nota">${v.obs||''}</td>
       <td><div class="acciones" style="margin:0"><button class="b-edit" onclick="editar(${v.id})">Editar</button><button class="b-del" onclick="borrar(${v.id})">✕</button></div></td></tr>`).join('') +
-    `<tr class="tot"><td class="l" colspan="4">TOTAL · ${T.n} viajes</td><td>${mil(T.lav)}</td><td>${mil(T.kmc)}</td><td>${mil(T.kmv)}</td><td>${mil(kmt)}</td><td></td><td></td><td>${pesos(T.ing)}</td><td>${mil(T.pea)}</td><td></td><td></td></tr>`;
+    `<tr class="tot"><td class="l" colspan="4">TOTAL · ${T.n} viajes</td><td>${mil(T.lav)}</td><td>${mil(T.kmc)}</td><td>${mil(T.kmv)}</td><td>${mil(kmt)}</td><td></td><td></td><td>${pesos(T.ing)}</td><td>${mil(T.pea)}</td><td>${G.lts?(G.km/G.lts).toLocaleString('es-AR',{maximumFractionDigits:2}):''}</td><td>${mil(G.lts)}</td><td>${G.costo?mil(G.costo):''}</td><td class="l nota">${G.est?'* estimado':''}</td><td></td></tr>`;
 }
 
 function matrizAnual(campo){
@@ -384,6 +437,12 @@ function tablaAnual(id, campo){
 function renderAnual(){ tablaAnual('anual-tr','tractor'); tablaAnual('anual-se','semi'); }
 
 function renderConfig(){
+  $('lista-precios').innerHTML = preciosGO.length ? preciosGO.slice().reverse().map((p,i)=>`
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f3f3;font-size:13px">
+      <span>Desde <strong>${p.desde.split('-').reverse().join('/')}</strong>${i===0?' <span class="badge" style="background:#EAF3DE;color:#27500A">Vigente</span>':''}</span>
+      <span>Común ${pesos(p.comun,2)}${p.premium?' · Premium '+pesos(p.premium,2):''}</span>
+    </div>`).join('') : '<p class="nota">Todavía no cargaste el precio del gas oil. Sin precio se calculan los litros pero no el costo.</p>';
+  if(!$('p-desde').value) $('p-desde').value = hoyISO();
   $('lista-tarifas').innerHTML = tarifas.slice().reverse().map((t,i)=>`
     <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f3f3;font-size:13px">
       <span>Desde <strong>${t.desde.split('-').reverse().join('/')}</strong>${i===0?' <span class="badge" style="background:#EAF3DE;color:#27500A">Vigente</span>':''}</span>
@@ -424,13 +483,147 @@ async function agregarDestino(){
   await cargarTodo(); iniciarSelects(); renderConfig();
 }
 
+/* ═══ GAS OIL POR VIAJE ═══ */
+const KML_MIN = 1, KML_MAX = 6, MAX_TRAMO_KM = 20000;
+function calcularGasoil(){
+  tramosGO = {};
+  const porU = {};
+  cargasGO.filter(c=>c.unidad && c.km>0).forEach(c=>{ (porU[c.unidad]=porU[c.unidad]||[]).push(c); });
+  Object.entries(porU).forEach(([u,cs])=>{
+    cs.sort((a,b)=> a.km-b.km || (a.fecha||'').localeCompare(b.fecha||'') || (a.hora||'').localeCompare(b.hora||''));
+    const tr=[]; let base=null, acc=0;
+    cs.forEach(c=>{
+      const lleno = (c.carga_tipo||'lleno')==='lleno';
+      if(!base){ if(lleno){ base=c; acc=0; } return; }
+      acc += num(c.litros);
+      if(lleno){
+        const km = c.km - base.km;
+        if(km>0 && km<MAX_TRAMO_KM && acc>0){
+          const kml = km/acc;
+          if(kml>=KML_MIN && kml<=KML_MAX) tr.push({ desde:base.fecha, hasta:c.fecha, km, litros:acc, kml, tipo:c.tipo||'comun' });
+        }
+        base=c; acc=0;
+      }
+    });
+    tramosGO[u]=tr;
+  });
+  goViaje = {};
+  viajes.forEach(v=>{ goViaje[v.id] = gasoilDeViaje(v); });
+}
+function precioGO(fecha, tipo){
+  const p = preciosGO.filter(x=>x.desde<=fecha).sort((a,b)=>a.desde.localeCompare(b.desde)).pop();
+  if(!p) return 0;
+  return num(tipo==='premium' ? (p.premium||p.comun) : p.comun);
+}
+function gasoilDeViaje(v){
+  const tr = tramosGO[v.tractor] || [];
+  const km = num(v.km_cargados)+num(v.km_vacios);
+  if(!km) return null;
+  let t = tr.filter(x=>x.desde<=v.fecha && v.fecha<=x.hasta).sort((a,b)=>b.desde.localeCompare(a.desde))[0];
+  let kml, tipo, estimado=false;
+  if(t){ kml=t.kml; tipo=t.tipo; }
+  else {
+    const d=new Date(v.fecha); d.setDate(d.getDate()-90); const desde=d.toISOString().slice(0,10);
+    let ref = tr.filter(x=>x.hasta<=v.fecha && x.hasta>=desde);
+    if(!ref.length) ref = tr.filter(x=>x.hasta<=v.fecha).slice(-5);
+    if(!ref.length) ref = tr.slice(0,5);
+    if(!ref.length) return null;
+    const k=ref.reduce((a,x)=>a+x.km,0), l=ref.reduce((a,x)=>a+x.litros,0);
+    kml=k/l; tipo=ref[ref.length-1].tipo; estimado=true;
+  }
+  const litros = km/kml, precio = precioGO(v.fecha, tipo);
+  return { kml, litros, precio, costo: litros*precio, tipo, estimado };
+}
+function goTxt(v){
+  const g=goViaje[v.id]; if(!g) return '<span class="nota">⛽ sin datos de carga</span>';
+  return `⛽ ${mil(g.litros)} lts · ${g.kml.toLocaleString('es-AR',{maximumFractionDigits:2})} km/l${g.costo?' · '+pesos(g.costo):''}${g.estimado?' <span class="badge">estimado</span>':''}`;
+}
+function sumGO(vs){
+  let lts=0,costo=0,km=0,n=0,est=0,sin=0;
+  vs.forEach(v=>{ const g=goViaje[v.id]; if(!g){ sin++; return; } n++; lts+=g.litros; costo+=g.costo; km+=num(v.km_cargados)+num(v.km_vacios); if(g.estimado) est++; });
+  return {lts,costo,km,n,est,sin};
+}
+function iniciarSelectGasoil(){
+  const meses=[...new Set(viajes.map(v=>v.fecha.slice(0,7)))].sort().reverse();
+  const anios=[...new Set(viajes.map(v=>v.fecha.slice(0,4)))].sort().reverse();
+  $('g-periodo').innerHTML = '<option value="3m">Últimos 3 meses</option>' +
+    anios.map(a=>`<option value="${a}">Año ${a}</option>`).join('') +
+    meses.map(m=>{ const [y,mo]=m.split('-'); return `<option value="${m}">${MESES[mo-1]} ${y}</option>`; }).join('');
+  $('g-tractor').innerHTML = '<option value="">Todos los tractores</option>' + TRACTORES.map(x=>`<option>${x}</option>`).join('');
+}
+function viajesGasoil(){
+  const p=$('g-periodo').value, t=$('g-tractor').value;
+  let vs=viajes;
+  if(p==='3m'){ const d=new Date(); d.setMonth(d.getMonth()-3); const desde=d.toISOString().slice(0,10); vs=vs.filter(v=>v.fecha>=desde); }
+  else vs=vs.filter(v=>v.fecha.startsWith(p));
+  if(t) vs=vs.filter(v=>v.tractor===t);
+  return vs;
+}
+function agruparGO(vs, campo){
+  const g={};
+  vs.forEach(v=>{
+    const k=v[campo]; const x=g[k]=g[k]||{viajes:0,km:0,ing:0,lts:0,costo:0,conGO:0,kmGO:0};
+    x.viajes++; x.km+=num(v.km_cargados)+num(v.km_vacios); x.ing+=num(v.ingreso);
+    const go=goViaje[v.id]; if(go){ x.conGO++; x.lts+=go.litros; x.costo+=go.costo; x.kmGO+=num(v.km_cargados)+num(v.km_vacios); }
+  });
+  return Object.entries(g).map(([k,x])=>({k,...x}));
+}
+function renderGasoil(){
+  const vs=viajesGasoil(), S=sumGO(vs), ing=vs.reduce((a,v)=>a+num(v.ingreso),0);
+  $('g-lts').textContent = mil(S.lts);
+  $('g-ltssub').textContent = S.n+' viajes'+(S.est?' · '+S.est+' estimados':'')+(S.sin?' · '+S.sin+' sin datos':'');
+  $('g-costo').textContent = S.costo? millones(S.costo) : (preciosGO.length?'$0':'Falta precio');
+  $('g-costosub').textContent = S.costo&&ing ? (S.costo/ing*100).toLocaleString('es-AR',{maximumFractionDigits:1})+'% del ingreso' : (preciosGO.length?'—':'cargalo en Config');
+  $('g-kml').textContent = S.lts? (S.km/S.lts).toLocaleString('es-AR',{maximumFractionDigits:2}) : '—';
+  $('g-pkm').textContent = S.km&&S.costo? pesos(S.costo/S.km,1) : '—';
+  const pct=(a,b)=> b? (a/b*100).toLocaleString('es-AR',{maximumFractionDigits:1})+'%' : '—';
+  const dest = agruparGO(vs,'destino').sort((a,b)=>b.viajes-a.viajes);
+  $('g-destinos').innerHTML = '<tr><th class="l">Destino</th><th>Viajes</th><th>Km/viaje</th><th>Lts/viaje</th><th>$ GO/viaje</th><th>Ingreso/viaje</th><th>GO / ingreso</th></tr>' +
+    dest.map(d=>`<tr><td class="l"><strong>${d.k}</strong></td><td>${d.viajes}</td><td>${mil(d.km/d.viajes)}</td>
+      <td><strong>${d.conGO?mil(d.lts/d.conGO):'—'}</strong></td><td>${d.conGO&&d.costo?pesos(d.costo/d.conGO):'—'}</td>
+      <td>${pesos(d.ing/d.viajes)}</td><td>${d.costo?pct(d.costo,d.ing*(d.conGO/d.viajes)):'—'}</td></tr>`).join('') ||
+    '<tr><td class="l nota">Sin viajes en el período</td></tr>';
+  const cam = agruparGO(vs,'tractor').sort((a,b)=>a.k.localeCompare(b.k));
+  $('g-camiones').innerHTML = '<tr><th class="l">Tractor</th><th>Viajes</th><th>Km</th><th>Km/litro</th><th>Litros</th><th>$ gas oil</th><th>$ GO por km</th><th>GO / ingreso</th></tr>' +
+    cam.map(c=>`<tr><td class="l"><strong>${c.k}</strong></td><td>${c.viajes}</td><td>${mil(c.km)}</td>
+      <td><strong>${c.lts?(c.kmGO/c.lts).toLocaleString('es-AR',{maximumFractionDigits:2}):'—'}</strong></td><td>${c.lts?mil(c.lts):'—'}</td>
+      <td>${c.costo?pesos(c.costo):'—'}</td><td>${c.costo?pesos(c.costo/c.kmGO,1):'—'}</td><td>${c.costo?pct(c.costo,c.ing*(c.conGO/c.viajes)):'—'}</td></tr>`).join('') ||
+    '<tr><td class="l nota">Sin viajes en el período</td></tr>';
+}
+function exportarGasoil(){
+  const vs=viajesGasoil().slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)), per=$('g-periodo').selectedOptions[0].text;
+  const det = vs.map(v=>{ const g=goViaje[v.id]||{}; return [v.fecha.split('-').reverse().join('/'), v.tractor, v.destino, num(v.km_cargados)+num(v.km_vacios), num(v.ingreso),
+    g.kml?+g.kml.toFixed(2):'', g.litros?Math.round(g.litros):'', g.precio||'', g.costo?Math.round(g.costo):'', g.estimado?'ESTIMADO':(g.kml?'':'SIN DATOS')]; });
+  const wb=XLSX.utils.book_new();
+  const ws1=XLSX.utils.aoa_to_sheet([['GAS OIL POR VIAJE — '+per.toUpperCase()],[],['FECHA','TRACTOR','DESTINO','KM TOTAL','INGRESO','KM/LITRO','LITROS','$/LITRO','COSTO GO','OBS.'],...det]);
+  ws1['!cols']=[{wch:11},{wch:10},{wch:22},{wch:9},{wch:12},{wch:9},{wch:8},{wch:9},{wch:12},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Viajes');
+  const dest=agruparGO(vs,'destino').map(d=>[d.k,d.viajes,Math.round(d.km/d.viajes),d.conGO?Math.round(d.lts/d.conGO):'',d.conGO&&d.costo?Math.round(d.costo/d.conGO):'',Math.round(d.ing/d.viajes)]);
+  const ws2=XLSX.utils.aoa_to_sheet([['PROMEDIO POR DESTINO — '+per.toUpperCase()],[],['DESTINO','VIAJES','KM/VIAJE','LTS/VIAJE','$ GO/VIAJE','INGRESO/VIAJE'],...dest]);
+  ws2['!cols']=[{wch:22},{wch:8},{wch:10},{wch:10},{wch:12},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Por destino');
+  const cam=agruparGO(vs,'tractor').map(c=>[c.k,c.viajes,Math.round(c.km),c.lts?+(c.kmGO/c.lts).toFixed(2):'',c.lts?Math.round(c.lts):'',c.costo?Math.round(c.costo):'']);
+  const ws3=XLSX.utils.aoa_to_sheet([['POR CAMIÓN — '+per.toUpperCase()],[],['TRACTOR','VIAJES','KM','KM/LITRO','LITROS','$ GAS OIL'],...cam]);
+  ws3['!cols']=[{wch:12},{wch:8},{wch:10},{wch:10},{wch:10},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Por camión');
+  XLSX.writeFile(wb,'gasoil_viajes_'+$('g-periodo').value+'.xlsx');
+}
+async function guardarPrecio(){
+  const p={ desde:$('p-desde').value, comun:num($('p-comun').value), premium:num($('p-premium').value)||null };
+  if(!p.desde||!p.comun){ alert('Completá la fecha y el precio del gas oil común.'); return; }
+  const { error } = await sb.from('precios_gasoil').insert([p]);
+  if(error){ alert('Error: '+error.message); return; }
+  await cargarTodo(); renderConfig(); alert('Precio agregado.');
+}
+
 function exportarMes(){
   const vs = viajesMes(), T = totales(vs), m=$('f-mes').value, [y,mo]=m.split('-');
   const aoa = [
     ['VIAJES CERDOS — '+MESES[mo-1].toUpperCase()+' '+y+' — ESTANCIA LA PELADA'], [],
-    ['FECHA','TRACTOR','SEMI','DESTINO','LAVADOS','KM CARG.','KM VACÍOS','KM TOTAL','TARIFA','ARRANQUE','INGRESO','PEAJES','OBS.'],
-    ...vs.map(v=>[v.fecha.split('-').reverse().join('/'), v.tractor, v.semi||'', v.destino, num(v.lavado)||'', num(v.km_cargados), num(v.km_vacios), num(v.km_cargados)+num(v.km_vacios), num(v.tarifa_km), num(v.arranque), num(v.ingreso), num(v.peaje)||'', v.obs||'']),
-    ['TOTAL', T.n, '', 'viajes', T.lav, T.kmc, T.kmv, T.kmc+T.kmv, '', '', T.ing, T.pea],
+    ['FECHA','TRACTOR','SEMI','DESTINO','LAVADOS','KM CARG.','KM VACÍOS','KM TOTAL','TARIFA','ARRANQUE','INGRESO','PEAJES','KM/LITRO','LITROS GO','COSTO GO','OBS.'],
+    ...vs.map(v=>{ const g=goViaje[v.id]; return [v.fecha.split('-').reverse().join('/'), v.tractor, v.semi||'', v.destino, num(v.lavado)||'', num(v.km_cargados), num(v.km_vacios), num(v.km_cargados)+num(v.km_vacios), num(v.tarifa_km), num(v.arranque), num(v.ingreso), num(v.peaje)||'',
+      g?+g.kml.toFixed(2):'', g?Math.round(g.litros):'', g&&g.costo?Math.round(g.costo):'', (v.obs||'')+(g&&g.estimado?' (GO estimado)':'')]; }),
+    ['TOTAL', T.n, '', 'viajes', T.lav, T.kmc, T.kmv, T.kmc+T.kmv, '', '', T.ing, T.pea, '', Math.round(sumGO(vs).lts), Math.round(sumGO(vs).costo)||''],
     [],
     ['COSTO LAVADO POR KM (lavados ÷ km cargados)','','','', T.kmc? +(T.lav/T.kmc).toFixed(2):0],
     ['COSTO PEAJES POR KM (peajes ÷ km totales)','','','', (T.kmc+T.kmv)? +(T.pea/(T.kmc+T.kmv)).toFixed(2):0]
