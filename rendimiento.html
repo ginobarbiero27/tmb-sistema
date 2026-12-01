@@ -80,6 +80,9 @@
 <script>
 const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
 const MAX_TRAMO = 5000;
+/* Solo se muestran los tractores de la flota (no camioneta, autos ni externos) */
+const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','AI385ZE'];
+const pat = u => (u||'').toUpperCase().replace(/\s+/g,'');
 let tramos = [];   // {unidad, mes, km, litros}
 
 const fmt = (n,d=0)=> Number(n).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -89,7 +92,7 @@ async function cargar(){
   const { data, error } = await sb.from('cargas').select('unidad,km,litros,fecha,hora,surtidor_inicio');
   if(error||!data){ document.getElementById('lista').innerHTML='<p class="nota">No se pudieron cargar los datos.</p>'; return; }
   const porU = {};
-  data.filter(c=>c.unidad && c.km>0).forEach(c=>{ (porU[c.unidad]=porU[c.unidad]||[]).push(c); });
+  data.filter(c=>TRACTORES.includes(pat(c.unidad)) && c.km>0).forEach(c=>{ const u=pat(c.unidad); (porU[u]=porU[u]||[]).push(c); });
   tramos = [];
   Object.entries(porU).forEach(([u,cs])=>{
     cs.sort((a,b)=> a.km-b.km || (a.fecha||'').localeCompare(b.fecha||''));
