@@ -56,7 +56,7 @@
   .nota{font-size:12px;color:#888;line-height:1.5}
   .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;align-items:center;justify-content:center;padding:16px}
   .modal .card{width:100%;max-width:460px;max-height:90vh;overflow:auto}
-  .dest-row{display:grid;grid-template-columns:1.6fr .7fr 1fr 1fr .6fr .6fr;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3f3f3;font-size:12px}
+  .dest-row{display:grid;grid-template-columns:1.6fr .7fr 1fr 1fr .6fr .6fr 36px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #f3f3f3;font-size:12px}
   .dest-row input{padding:6px 8px;font-size:13px}
   .dest-row input[type=checkbox]{width:18px;height:18px}
   .dest-head{font-weight:600;color:#666;font-size:11px;text-transform:uppercase}
@@ -209,12 +209,12 @@
     <div class="card">
       <p class="section-title">Destinos</p>
       <div class="scroll"><div style="min-width:560px">
-        <div class="dest-row dest-head"><span>Destino</span><span>Km</span><span>Lavado $</span><span>Peaje $</span><span>Arranq.</span><span>Triple</span></div>
+        <div class="dest-row dest-head"><span>Destino</span><span>Km</span><span>Lavado $</span><span>Peaje $</span><span>Arranq.</span><span>Triple</span><span></span></div>
         <div id="lista-destinos"></div>
         <div class="dest-row">
           <input id="nd-nombre" placeholder="Nuevo destino"><input id="nd-km" type="number" placeholder="Km">
           <input id="nd-lavado" type="number" placeholder="0"><input id="nd-peaje" type="number" placeholder="0">
-          <input id="nd-arr" type="checkbox"><input id="nd-tri" type="checkbox">
+          <input id="nd-arr" type="checkbox"><input id="nd-tri" type="checkbox"><span></span>
         </div>
       </div></div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
@@ -459,6 +459,7 @@ function renderConfig(){
       <span style="font-weight:600">${d.nombre}</span>
       <input type="number" value="${d.km}" data-k="km"><input type="number" value="${d.lavado||0}" data-k="lavado"><input type="number" value="${d.peaje||0}" data-k="peaje">
       <input type="checkbox" ${d.cobra_arranque?'checked':''} data-k="cobra_arranque"><input type="checkbox" ${d.es_triple?'checked':''} data-k="es_triple">
+      <button class="b-del" style="padding:3px 0;border-radius:6px;font-size:12px;cursor:pointer" title="Borrar destino" onclick="borrarDestino(${i})">✕</button>
     </div>`).join('');
 }
 async function guardarTarifa(){
@@ -477,6 +478,17 @@ async function guardarDestinos(){
   const { error } = await sb.from('viajes_destinos').upsert(filas);
   if(error){ alert('Error: '+error.message); return; }
   await cargarTodo(); iniciarSelects(); renderConfig(); alert('Destinos guardados.');
+}
+async function borrarDestino(i){
+  const d = destinos[i]; if(!d) return;
+  const n = viajes.filter(v=>v.destino===d.nombre).length;
+  const msg = n
+    ? '¿Borrar el destino "'+d.nombre+'"?\n\nTiene '+n+' viajes cargados: esos viajes NO se borran, quedan igual en el historial. Solo deja de aparecer en la lista para cargar viajes nuevos.'
+    : '¿Borrar el destino "'+d.nombre+'"?';
+  if(!confirm(msg)) return;
+  const { error } = await sb.from('viajes_destinos').delete().eq('nombre', d.nombre);
+  if(error){ alert('Error: '+error.message); return; }
+  await cargarTodo(); iniciarSelects(); renderConfig();
 }
 async function agregarDestino(){
   const d = { nombre:$('nd-nombre').value.trim(), km:num($('nd-km').value), lavado:num($('nd-lavado').value), peaje:num($('nd-peaje').value), cobra_arranque:$('nd-arr').checked, es_triple:$('nd-tri').checked };
