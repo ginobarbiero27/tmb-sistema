@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Control Combustible</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh}
+    .app{max-width:480px;margin:0 auto;padding:12px}
+    .header{background:#1E6FAF;color:white;padding:14px 16px;border-radius:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+    .header-sub{font-size:12px;opacity:.75;margin-top:2px}
+    .user-badge{background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px;font-size:12px}
+    .tabs{display:flex;gap:6px;margin-bottom:12px;background:white;padding:6px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    .tab{flex:1;padding:8px 4px;border:none;background:transparent;border-radius:8px;font-size:12px;font-weight:500;color:#666;cursor:pointer;font-family:inherit}
+    .tab.active{background:#1E6FAF;color:white}
+    .screen{display:none}.screen.active{display:block}
+    .card{background:white;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    .section-title{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+    label{font-size:13px;color:#555;display:block;margin-bottom:4px;margin-top:12px;font-weight:500}
+    label:first-child{margin-top:0}
+    select,input{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;background:white;color:#1a1a1a;-webkit-appearance:none}
+    select:focus,input:focus{outline:none;border-color:#1E6FAF}
+    .radio-group{display:flex;gap:8px;margin-top:4px}
+    .radio-btn{flex:1;padding:10px 6px;border:1.5px solid #ddd;border-radius:8px;text-align:center;cursor:pointer;font-size:13px;color:#666;background:white;transition:.15s}
+    .radio-btn.sel-blue{border-color:#1E6FAF;background:#EBF2FA;color:#1E6FAF;font-weight:600}
+    .radio-btn.sel-green{border-color:#3B6D11;background:#EAF3DE;color:#27500A;font-weight:600}
+    .btn-primary{width:100%;padding:13px;background:#1E6FAF;color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px;font-family:inherit}
+    .btn-primary:active{opacity:.85}
+    .btn-secondary{width:100%;padding:10px;background:white;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;margin-top:8px;font-family:inherit}
+    .btn-green{width:100%;padding:10px;background:#375623;color:white;border:none;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;margin-top:8px;font-family:inherit}
+    .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+    .metric{background:white;border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    .metric-label{font-size:11px;color:#888;margin-bottom:4px;font-weight:500}
+    .metric-value{font-size:22px;font-weight:700;color:#1E6FAF}
+    .metric-sub{font-size:11px;color:#aaa;margin-top:2px}
+    .row-item{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:13px}
+    .row-item:last-child{border-bottom:none}
+    .badge{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap;display:inline-block;margin-top:3px}
+    .badge-blue{background:#EBF2FA;color:#1E6FAF}
+    .badge-green{background:#EAF3DE;color:#27500A}
+    .badge-amber{background:#FAEEDA;color:#633806}
+    .badge-red{background:#FCEBEB;color:#7A1A1A}
+    .badge-gray{background:#f0f0f0;color:#666}
+    .litros-box{background:#EBF2FA;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:13px;color:#555;display:none}
+    .litros-box strong{font-size:18px;color:#1E6FAF}
+    .success-card{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:12px;padding:16px;text-align:center}
+    .alert-box{border-radius:8px;padding:10px 12px;font-size:13px;margin-top:10px}
+    .alert-ok{background:#EAF3DE;border:1px solid #3B6D11;color:#27500A}
+    .alert-warn{background:#FAEEDA;border:1px solid #BA7517;color:#633806}
+    .alert-danger{background:#FCEBEB;border:1px solid #A32D2D;color:#7A1A1A}
+    /* ALERTA STOCK */
+    .stock-alert{background:#FCEBEB;border:2px solid #C00000;border-radius:12px;padding:14px;margin-bottom:10px;display:none}
+    .stock-alert-title{font-weight:700;color:#C00000;font-size:15px;margin-bottom:4px}
+    .stock-alert-detail{font-size:13px;color:#7A1A1A}
+    .stock-ok{background:#EAF3DE;border:2px solid #3B6D11;border-radius:12px;padding:12px;margin-bottom:10px;display:none}
+    /* WHATSAPP CONFIG */
+    .wa-config{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px;margin-top:10px}
+    .login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f5f5f5;padding:20px}
+    .login-card{background:white;border-radius:16px;padding:24px;width:100%;max-width:360px;box-shadow:0 4px 20px rgba(0,0,0,.1);text-align:center}
+    .login-logo{width:60px;height:60px;background:#1E6FAF;border-radius:16px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center}
+    .login-logo svg{fill:white}
+    .spinner{width:20px;height:20px;border:2px solid #ddd;border-top:2px solid #1E6FAF;border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;z-index:100;display:none}
+    /* ── VISTA PC (pantallas anchas) ── */
+    @media (min-width: 900px){
+      .app{max-width:1280px;padding:20px;display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:20px;align-items:start}
+      .app > *{grid-column:2}
+      .app > .header{grid-column:1 / -1;padding:16px 22px;margin-bottom:16px}
+      .app > .tabs{grid-column:1;grid-row:2 / span 30;flex-direction:column;gap:4px;padding:8px;position:sticky;top:20px;margin-bottom:0}
+      .tab{flex:none;text-align:left;padding:11px 14px;font-size:14px}
+      .tab:not(.active):hover{background:#EBF2FA;color:#1E6FAF}
+      .screen.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+      .screen .card{margin-bottom:0}
+      .metric-grid{grid-column:1 / -1;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:0}
+      .metric-value{font-size:26px}
+      #screen-carga.active{grid-template-columns:minmax(0,640px)}
+      #screen-panel.active{grid-auto-flow:dense}
+      #screen-panel > .card:nth-of-type(3){grid-column:1 / -1}
+      #screen-historial.active{grid-template-columns:minmax(0,1fr)}
+      #screen-historial > .card > input{margin-bottom:0!important}
+      #screen-historial > .card{display:flex;gap:8px;align-items:center}
+      #screen-historial > .card > *{flex:1;margin:0!important}
+      #historial-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+      #historial-lista > div{margin-bottom:0!important}
+      #historial-lista > div:first-child{grid-column:1 / -1}
+      #screen-consumo.active{grid-template-columns:minmax(0,1fr)}
+      #screen-tanques > .card:last-child{grid-column:1 / -1}
+      #screen-tanques > .card:nth-of-type(2){grid-column:2;grid-row:1 / span 2}
+      #screen-tanques > .card:nth-of-type(1),#screen-tanques > .card:nth-of-type(3){grid-column:1}
+      #t-repos{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:24px}
+      #t-repos > button{grid-column:1 / -1}
+      .btn-primary{padding:11px;font-size:14px}
+      input,select{padding:9px 12px}
+    }
+  </style>
+</head>
+<body>
+
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+    </div>
+    <h2 style="font-size:18px;font-weight:700;color:#1E6FAF;margin-bottom:6px">Control Combustible</h2>
+    <p style="font-size:13px;color:#888;margin-bottom:20px">Ingresá tu nombre para comenzar</p>
+    <input type="text" id="login-nombre" placeholder="Nombre" style="margin-bottom:8px;text-align:center">
+    <input type="text" id="login-apellido" placeholder="Apellido" style="text-align:center">
+    <button class="btn-primary" onclick="doLogin()" style="margin-top:16px">Ingresar</button>
+  </div>
+</div>
+
+<div id="main-app" style="display:none">
+  <div class="app">
+    <div class="header">
+      <div>
+        <div style="font-size:16px;font-weight:600">Control Combustible</div>
+        <div class="header-sub" id="header-fecha"></div>
+      </div>
+      <div class="user-badge" id="header-user"></div>
+    </div>
+
+    <!-- ALERTA STOCK GLOBAL -->
+    <div class="stock-alert" id="alerta-stock-comun">
+      <div class="stock-alert-title">⚠️ Stock Gas Oil Común BAJO</div>
+      <div class="stock-alert-detail" id="alerta-stock-comun-txt"></div>
+    </div>
+    <div class="stock-alert" id="alerta-stock-premium">
+      <div class="stock-alert-title">⚠️ Stock Gas Oil Premium BAJO</div>
+      <div class="stock-alert-detail" id="alerta-stock-premium-txt"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showScreen('carga',this)">Cargar</button>
+      <button class="tab" onclick="showScreen('panel',this)">Panel</button>
+      <button class="tab" onclick="showScreen('historial',this)">Historial</button>
+      <button class="tab" onclick="showScreen('consumo',this)">Consumo</button>
+      <button class="tab" onclick="showScreen('tanques',this)">Tanques</button>
+      <button class="tab" onclick="showScreen('config',this)">Config</button>
+    </div>
+
+    <!-- CARGA -->
+    <div id="screen-carga" class="screen active">
+      <div class="card" id="form-card">
+        <p class="section-title">Nueva carga</p>
+        <label>Unidad</label>
+        <select id="unidad" onchange="checkOtroUnidad()">
+          <option value="">— Seleccionar —</option>
+          <optgroup label="Tractores">
+            <option>AH710TK</option><option>AG949PU</option><option>AB170TF</option>
+            <option>MAT440</option><option>KPB020</option><option>ILC195</option>
+            <option>FHQ054</option><option>NBA064</option><option>AI385ZE</option><option>AI385ZE</option>
+          </optgroup>
+          <optgroup label="Camioneta"><option>Camioneta empresa</option></optgroup>
+          <optgroup label="Otro">
+            <option value="__otro__">Otro / Externo...</option>
+          </optgroup>
+        </select>
+        <div id="otro-unidad-box" style="display:none;margin-top:8px">
+          <input type="text" id="otro-unidad-txt" placeholder="Ej: P/Service, Auto Jalo, patente..."
+                 style="border:1.5px solid #1E6FAF;background:#EBF2FA">
+        </div>
+        <label>Tipo de combustible</label>
+        <div class="radio-group">
+          <div class="radio-btn sel-blue" id="btn-comun" onclick="selTipo('comun')">Gas oil común</div>
+          <div class="radio-btn" id="btn-premium" onclick="selTipo('premium')" style="opacity:.5">Gas oil premium</div>
+        </div>
+        <label>Km actual de la unidad</label>
+        <input type="number" id="km" placeholder="Ej: 245830" min="0" inputmode="numeric">
+        <label>Nro inicio surtidor</label>
+        <input type="number" id="surtidor-inicio" placeholder="Ej: 48250" min="0" inputmode="numeric">
+        <label>Nro final surtidor</label>
+        <input type="number" id="surtidor-fin" placeholder="Ej: 48690" min="0" inputmode="numeric">
+        <div class="litros-box" id="litros-box">
+          Litros cargados: <strong id="litros-result">0</strong> lts
+        </div>
+        <label>Tipo de carga</label>
+        <div class="radio-group">
+          <div class="radio-btn sel-blue" id="btn-lleno" onclick="selCarga('lleno')">Tanque lleno</div>
+          <div class="radio-btn" id="btn-recarga" onclick="selCarga('recarga')" style="opacity:.5">Recarga parcial</div>
+        </div>
+        <label>Fecha</label>
+        <input type="date" id="fecha">
+        <button class="btn-primary" onclick="guardarCarga()">Confirmar carga</button>
+      </div>
+      <div id="success-card" style="display:none">
+        <div class="success-card">
+          <div style="font-size:32px;margin-bottom:6px">✓</div>
+          <p style="font-weight:700;color:#27500A;font-size:16px">Carga registrada</p>
+          <p style="font-size:13px;color:#3B6D11;margin-top:4px" id="success-detail"></p>
+          <div id="consumo-alert" style="display:none"></div>
+          <button class="btn-secondary" style="margin-top:12px;border-color:#3B6D11;color:#27500A" onclick="nuevaCarga()">Nueva carga</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL -->
+    <div id="screen-panel" class="screen">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">Cargas hoy</div><div class="metric-value" id="p-cargas-hoy">—</div><div class="metric-sub">registros</div></div>
+        <div class="metric"><div class="metric-label">Litros hoy</div><div class="metric-value" id="p-lts-hoy">—</div><div class="metric-sub">lts despachados</div></div>
+      </div>
+      <div class="card">
+        <p class="section-title">Km actuales por unidad</p>
+        <div id="p-km-unidades"><div class="spinner" style="margin:1rem auto"></div></div>
+      </div>
+      <div class="card">
+        <p class="section-title">Últimas cargas</p>
+        <div id="p-ultimas"><div class="spinner" style="margin:1rem auto"></div></div>
+      </div>
+      <!-- EXPORTAR EXCEL -->
+      <div class="card">
+        <p class="section-title">Exportar a Excel</p>
+        <p style="font-size:12px;color:#888;margin-bottom:10px">Descargá todas las cargas del mes en un archivo Excel</p>
+        <select id="export-mes" style="margin-bottom:8px">
+          <option value="">— Seleccionar mes —</option>
+        </select>
+        <button class="btn-green" onclick="exportarExcel()">📥 Descargar Excel</button>
+      </div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div id="screen-historial" class="screen">
+      <div class="card" style="padding:10px">
+        <input type="text" id="hist-buscar" placeholder="Buscar por patente o chofer..." 
+               oninput="loadHistorial()" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <select id="hist-unidad" onchange="loadHistorial()" style="flex:1;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px">
+            <option value="">Todas las unidades</option>
+            <optgroup label="Tractores">
+              <option>AH710TK</option><option>AG949PU</option><option>AB170TF</option>
+              <option>MAT440</option><option>KPB020</option><option>ILC195</option>
+              <option>FHQ054</option><option>NBA064</option><option>AI385ZE</option>
+            </optgroup>
+          </select>
+          <select id="hist-tipo" onchange="loadHistorial()" style="flex:1;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px">
+            <option value="">Todos los tipos</option>
+            <option value="comun">Gas oil común</option>
+            <option value="premium">Gas oil premium</option>
+          </select>
+        </div>
+        <select id="hist-mes" onchange="loadHistorial()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px">
+          <option value="">Todos los meses</option>
+        </select>
+      </div>
+      <div id="historial-lista"><div class="spinner" style="margin:1rem auto"></div></div>
+    </div>
+
+    <!-- CONSUMO -->
+    <div id="screen-consumo" class="screen">
+      <div class="card">
+        <p class="section-title">Consumo promedio por unidad</p>
+        <p style="font-size:12px;color:#888;margin-bottom:12px">(km entre cargas ÷ litros cargados)</p>
+        <div id="c-tabla"><div class="spinner" style="margin:1rem auto"></div></div>
+      </div>
+    </div>
+
+    <!-- TANQUES -->
+    <div id="screen-tanques" class="screen">
+      <div class="card">
+        <p class="section-title">Stock actual</p>
+        <div id="t-stock">
+          <div class="row-item"><span style="font-weight:600">Gas oil común</span><span id="t-stock-comun" style="font-weight:600;color:#1E6FAF">—</span></div>
+          <div class="row-item"><span style="font-weight:600">Gas oil premium</span><span id="t-stock-premium" style="font-weight:600;color:#27500A">—</span></div>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#888">Umbral alerta: Común <strong id="umbral-comun-txt">—</strong> lts | Premium <strong id="umbral-premium-txt">—</strong> lts</div>
+      </div>
+      <div class="card">
+        <p class="section-title">Registrar reposición</p>
+        <label>Tipo</label>
+        <div class="radio-group">
+          <div class="radio-btn sel-blue" id="rep-btn-comun" onclick="selRepTipo('comun')">Gas oil común</div>
+          <div class="radio-btn" id="rep-btn-premium" onclick="selRepTipo('premium')" style="opacity:.5">Gas oil premium</div>
+        </div>
+        <label>Litros recibidos</label>
+        <input type="number" id="rep-litros" placeholder="Ej: 8000" inputmode="numeric">
+        <label>Nro de remito</label>
+        <input type="text" id="rep-remito" placeholder="Ej: R-0001-00012345">
+        <label>Proveedor</label>
+        <input type="text" id="rep-proveedor" placeholder="Ej: YPF, Shell...">
+        <label>Fecha</label>
+        <input type="date" id="rep-fecha">
+        <label>Hora de reposicion <span style="font-size:11px;color:#375623;font-weight:400">(se carga automatica, podés modificarla)</span></label>
+        <input type="time" id="rep-hora">
+        <button class="btn-primary" onclick="guardarReposicion()">Registrar reposición</button>
+      </div>
+      <div class="card">
+        <p class="section-title">Ajuste de stock</p>
+        <p style="font-size:12px;color:#888;margin-bottom:10px">Si el stock de la app no coincide con el real (por un error de carga), poné los litros que hay realmente en el tanque. La app registra la diferencia (para arriba o para abajo) como un ajuste.</p>
+        <label>Tipo</label>
+        <select id="aj-tipo" onchange="previewAjuste()" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
+          <option value="comun">Gas oil común</option>
+          <option value="premium">Gas oil premium</option>
+        </select>
+        <label>Stock real en el tanque (lts)</label>
+        <input type="number" id="aj-real" placeholder="Ej: 3500" inputmode="numeric" oninput="previewAjuste()">
+        <label>Motivo</label>
+        <input type="text" id="aj-motivo" placeholder="Ej: error en carga de litros">
+        <div id="aj-preview" style="font-size:13px;margin:8px 0;color:#555"></div>
+        <button class="btn-primary" onclick="guardarAjuste()" style="background:#C55A11">Registrar ajuste</button>
+      </div>
+      <div class="card">
+        <p class="section-title">Historial reposiciones y ajustes</p>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button onclick="exportarReposExcel()" style="flex:1;padding:8px;border:1px solid #375623;border-radius:8px;background:#EAF3DE;color:#375623;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">📥 Excel</button>
+          <button onclick="exportarReposPDF()" style="flex:1;padding:8px;border:1px solid #C00000;border-radius:8px;background:#FCEBEB;color:#C00000;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">📄 PDF</button>
+        </div>
+        <div id="t-repos"><p style="font-size:13px;color:#888;text-align:center;padding:.75rem 0">Sin reposiciones aún</p></div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div id="screen-config" class="screen">
+      <div class="card">
+        <p class="section-title">⚠️ Alertas de stock bajo</p>
+        <p style="font-size:12px;color:#888;margin-bottom:12px">Cuando el stock baje de estos valores aparece una alerta roja en la app</p>
+        <label>Umbral Gas Oil Común (lts)</label>
+        <input type="number" id="umbral-comun" placeholder="Ej: 2000" inputmode="numeric">
+        <label>Umbral Gas Oil Premium (lts)</label>
+        <input type="number" id="umbral-premium" placeholder="Ej: 500" inputmode="numeric">
+        <button class="btn-primary" onclick="guardarUmbrales()">Guardar umbrales</button>
+      </div>
+
+      <div class="card">
+        <p class="section-title">📱 Alerta por WhatsApp</p>
+        <p style="font-size:12px;color:#888;margin-bottom:10px">
+          Cuando el stock baje del umbral, la app genera un mensaje listo para enviar por WhatsApp con un solo toque. Podés configurar hasta 2 números.
+        </p>
+        <label>Número 1 — Principal (con código de país)</label>
+        <input type="text" id="wa-numero" placeholder="Ej: 5493424000000" inputmode="numeric">
+        <label style="margin-top:10px">Número 2 — Secundario (opcional)</label>
+        <input type="text" id="wa-numero2" placeholder="Ej: 5493424000001" inputmode="numeric">
+        <p style="font-size:11px;color:#aaa;margin-top:4px">Formato: 549 + código área + número (sin 0 ni 15)</p>
+        <button class="btn-primary" style="background:#25D366" onclick="guardarWA()">Guardar números WhatsApp</button>
+        <div class="wa-config" id="wa-preview" style="display:none">
+          <p style="font-size:12px;font-weight:600;color:#166534;margin-bottom:6px">✓ Configurado. Cuando el stock baje del umbral aparecerán botones para avisar a cada número.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="section-title">👤 Mi usuario</p>
+        <p style="font-size:13px;color:#555" id="config-usuario"></p>
+        <button class="btn-secondary" onclick="cambiarUsuario()" style="margin-top:10px">Cambiar usuario</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL EDITAR CARGA -->
+<div id="modal-carga" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:20px">
+  <div style="background:white;border-radius:16px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto">
+    <div style="font-weight:700;font-size:16px;margin-bottom:14px;color:#1E6FAF">Editar carga</div>
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Unidad</label>
+    <input type="text" id="edit-unidad" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Fecha</label>
+    <input type="date" id="edit-fecha" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">KM unidad</label>
+    <input type="number" id="edit-km" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px" inputmode="numeric">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Inicio surtidor</label>
+    <input type="number" id="edit-ini" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px" inputmode="numeric">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Final surtidor</label>
+    <input type="number" id="edit-fin" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px" inputmode="numeric">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Tipo GO</label>
+    <select id="edit-tipo" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:16px">
+      <option value="comun">Gas oil común</option>
+      <option value="premium">Gas oil premium</option>
+    </select>
+    <div style="display:flex;gap:8px">
+      <button onclick="cerrarModalCarga()" style="flex:1;padding:10px;background:white;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit">Cancelar</button>
+      <button onclick="guardarEdicion()" style="flex:1;padding:10px;background:#1E6FAF;color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR REPOSICION -->
+<div id="modal-rep" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:20px">
+  <div style="background:white;border-radius:16px;padding:20px;width:100%;max-width:420px">
+    <div style="font-weight:700;font-size:16px;margin-bottom:14px;color:#1E6FAF">Editar reposicion</div>
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Tipo</label>
+    <select id="modal-rep-tipo" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
+      <option value="comun">Gas oil comun</option>
+      <option value="premium">Gas oil premium</option>
+    </select>
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Litros</label>
+    <input type="number" id="modal-rep-litros" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px" inputmode="numeric">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Fecha</label>
+    <input type="date" id="modal-rep-fecha" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Hora</label>
+    <input type="time" id="modal-rep-hora" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Remito</label>
+    <input type="text" id="modal-rep-remito" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
+    <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Proveedor</label>
+    <input type="text" id="modal-rep-proveedor" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:16px">
+    <div style="display:flex;gap:8px">
+      <button onclick="cerrarModalRep()" style="flex:1;padding:10px;background:white;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit">Cancelar</button>
+      <button onclick="guardarEdicionRep()" style="flex:1;padding:10px;background:#1E6FAF;color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loading"><div class="spinner"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+const SUPABASE_URL = 'https://fihtrrprqaerlonbkqzy.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let tipoComb = 'comun', tipoCarga = 'lleno', repTipo = 'comun';
+const hoy = new Date().toISOString().split('T')[0];
+
+document.getElementById('fecha').value = hoy;
+document.getElementById('rep-fecha').value = hoy;
+document.getElementById('header-fecha').textContent = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+
+function showLoading(v){ document.getElementById('loading').style.display = v ? 'flex' : 'none'; }
+
+let repEditando = null;
+
+function editarReposicion(r){
+  repEditando = r;
+  document.getElementById('modal-rep-tipo').value = r.tipo||'comun';
+  document.getElementById('modal-rep-litros').value = r.litros||'';
+  document.getElementById('modal-rep-fecha').value = r.fecha||'';
+  document.getElementById('modal-rep-hora').value = r.hora||'';
+  document.getElementById('modal-rep-remito').value = r.remito||'';
+  document.getElementById('modal-rep-proveedor').value = r.proveedor||'';
+  document.getElementById('modal-rep').style.display='flex';
+}
+
+function cerrarModalRep(){
+  document.getElementById('modal-rep').style.display='none';
+  repEditando=null;
+}
+
+async function guardarEdicionRep(){
+  if(!repEditando) return;
+  const litros=parseFloat(document.getElementById('modal-rep-litros').value)||0;
+  if(!litros){alert('Ingresá los litros');return;}
+  showLoading(true);
+  const {error}=await sb.from('reposiciones').update({
+    tipo: document.getElementById('modal-rep-tipo').value,
+    litros: litros,
+    fecha: document.getElementById('modal-rep-fecha').value,
+    hora: document.getElementById('modal-rep-hora').value,
+    remito: document.getElementById('modal-rep-remito').value.trim(),
+    proveedor: document.getElementById('modal-rep-proveedor').value.trim(),
+  }).eq('id', repEditando.id);
+  showLoading(false);
+  if(error){alert('Error: '+error.message);return;}
+  cerrarModalRep();
+  loadTanques();
+  alert('Reposicion actualizada!');
+}
+
+async function eliminarReposicion(id){
+  if(!confirm('Seguro que queres eliminar esta reposicion?')) return;
+  showLoading(true);
+  const {error}=await sb.from('reposiciones').delete().eq('id',id);
+  showLoading(false);
+  if(error){alert('Error: '+error.message);return;}
+  loadTanques();
+}
+
+let cargaEditando = null;
+
+function editarCarga(c){
+  cargaEditando = c;
+  document.getElementById('edit-unidad').value = c.unidad;
+  document.getElementById('edit-fecha').value = c.fecha;
+  document.getElementById('edit-km').value = c.km;
+  document.getElementById('edit-ini').value = c.surtidor_inicio;
+  document.getElementById('edit-fin').value = c.surtidor_fin;
+  document.getElementById('edit-tipo').value = c.tipo;
+  const modal = document.getElementById('modal-carga');
+  modal.style.display = 'flex';
+}
+
+function cerrarModalCarga(){
+  document.getElementById('modal-carga').style.display = 'none';
+  cargaEditando = null;
+}
+
+async function guardarEdicion(){
+  if(!cargaEditando) return;
+  const km = parseInt(document.getElementById('edit-km').value);
+  const ini = parseFloat(document.getElementById('edit-ini').value);
+  const fin = parseFloat(document.getElementById('edit-fin').value);
+  if(fin <= ini){ alert('El final debe ser mayor al inicio'); return; }
+  const litros = Math.round((fin - ini) * 10) / 10;
+  showLoading(true);
+  const { error } = await sb.from('cargas').update({
+    unidad: document.getElementById('edit-unidad').value,
+    fecha: document.getElementById('edit-fecha').value,
+    km: km,
+    surtidor_inicio: ini,
+    surtidor_fin: fin,
+    litros: litros,
+    tipo: document.getElementById('edit-tipo').value,
+  }).eq('id', cargaEditando.id);
+  showLoading(false);
+  if(error){ alert('Error: ' + error.message); return; }
+  cerrarModalCarga();
+  loadPanel();
+  alert('Carga actualizada correctamente');
+}
+
+async function eliminarCarga(id){
+  if(!confirm('¿Seguro que querés eliminar esta carga? Esta acción no se puede deshacer.')) return;
+  showLoading(true);
+  const { error } = await sb.from('cargas').delete().eq('id', id);
+  showLoading(false);
+  if(error){ alert('Error: ' + error.message); return; }
+  loadPanel();
+}
+
+// ── LOGIN ──
+async function doLogin(){
+  const nombre = document.getElementById('login-nombre').value.trim();
+  const apellido = document.getElementById('login-apellido').value.trim();
+  if(!nombre || !apellido){ alert('Ingresá tu nombre y apellido.'); return; }
+  const fullName = nombre + ' ' + apellido;
+  localStorage.setItem('comb_user', fullName);
+  startApp(fullName);
+}
+
+function startApp(user){
+  currentUser = user;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  document.getElementById('header-user').textContent = user.split(' ')[0];
+  cargarConfigLocal();
+  checkStockAlertas();
+}
+
+window.onload = () => {
+  const saved = localStorage.getItem('comb_user');
+  if(saved) startApp(saved);
+};
+
+function cambiarUsuario(){
+  localStorage.removeItem('comb_user');
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ── TABS ──
+function showScreen(name, el){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  el.classList.add('active');
+  if(name === 'panel') loadPanel();
+  if(name === 'historial') { loadHistorial(); loadMesesHistorial(); }
+  if(name === 'consumo') loadConsumo();
+  if(name === 'tanques'){
+    loadTanques();
+    // Auto hora actual
+    const ahora=new Date();
+    document.getElementById('rep-hora').value=ahora.getHours().toString().padStart(2,'0')+':'+ahora.getMinutes().toString().padStart(2,'0');
+  }
+  if(name === 'config') loadConfig();
+}
+
+async function loadMesesHistorial(){
+  const { data } = await sb.from('cargas').select('fecha').order('fecha',{ascending:false});
+  if(!data) return;
+  const meses=[...new Set(data.map(c=>c.fecha?.substring(0,7)).filter(Boolean))].sort().reverse();
+  const sel=document.getElementById('hist-mes');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todos los meses</option>'+meses.map(m=>{
+    const[y,mo]=m.split('-');
+    const n=new Date(y,parseInt(mo)-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
+    return '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+n+'</option>';
+  }).join('');
+}
+
+async function loadHistorial(){
+  const buscar = document.getElementById('hist-buscar').value.trim().toLowerCase();
+  const unidad = document.getElementById('hist-unidad').value;
+  const tipo   = document.getElementById('hist-tipo').value;
+  const mes    = document.getElementById('hist-mes').value;
+
+  // Traer cargas
+  let query = sb.from('cargas').select('*').order('fecha',{ascending:false}).order('hora',{ascending:false,nullsFirst:false}).order('surtidor_inicio',{ascending:false,nullsFirst:false}).limit(200);
+  if(unidad) query = query.eq('unidad', unidad);
+  if(tipo)   query = query.eq('tipo', tipo);
+  if(mes)    query = query.gte('fecha', mes+'-01').lte('fecha', mes+'-31');
+  const { data } = await query;
+
+  // Traer TODAS las reposiciones para calcular stock corrido correctamente
+  const { data: repos } = await sb.from('reposiciones').select('*').order('fecha',{ascending:true});
+  // Traer TODAS las cargas historicas para el calculo de stock
+  const { data: todasCargas } = await sb.from('cargas').select('id,fecha,hora,tipo,litros,surtidor_inicio').order('fecha',{ascending:true});
+
+  const div = document.getElementById('historial-lista');
+  if(!data){ div.innerHTML='<p style="font-size:13px;color:#888;text-align:center;padding:1rem">Error al cargar</p>'; return; }
+
+  let filtrado = data;
+  if(buscar){
+    filtrado = data.filter(c =>
+      c.unidad?.toLowerCase().includes(buscar) ||
+      c.usuario?.toLowerCase().includes(buscar)
+    );
+  }
+  if(!filtrado.length){ div.innerHTML='<p style="font-size:13px;color:#888;text-align:center;padding:1rem">Sin resultados</p>'; return; }
+
+  // Combinar cargas y reposiciones en timeline por tipo
+  // Para cada carga mostrar stock = suma reposiciones hasta esa fecha/hora - suma cargas hasta esa fecha/hora
+  function calcStock(tipoGo, fechaRef, horaRef, surtRef){
+    const totalRep = (repos||[])
+      .filter(r => r.tipo===tipoGo)
+      .filter(r => {
+        if(r.fecha < fechaRef) return true;
+        if(r.fecha === fechaRef && (r.hora||'99:99') <= (horaRef||'99:99')) return true;
+        return false;
+      })
+      .reduce((s,r)=>s+(r.litros||0), 0);
+
+    const totalCarg = (todasCargas||[])
+      .filter(c => c.tipo===tipoGo)
+      .filter(c => {
+        if(c.fecha < fechaRef) return true;
+        if(c.fecha === fechaRef){
+          const hC = c.hora||'00:00';
+          const hR = horaRef||'00:00';
+          if(hC < hR) return true;
+          if(hC === hR && (c.surtidor_inicio||0) < (surtRef||0)) return true;
+        }
+        return false;
+      })
+      .reduce((s,c)=>s+(c.litros||0), 0);
+
+    return Math.round(totalRep - totalCarg);
+  }
+
+  const totalLts = filtrado.reduce((s,c)=>s+c.litros,0);
+
+  div.innerHTML =
+    '<div style="background:#EBF2FA;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:13px">'+
+    '<span style="color:#1E6FAF;font-weight:600">'+filtrado.length+' cargas</span>'+
+    '<span style="color:#1E6FAF;font-weight:600">'+Math.round(totalLts).toLocaleString('es-AR')+' lts total</span>'+
+    '</div>' +
+    filtrado.map(c=>{
+      // Stock despues = total reposiciones hasta ese momento - total cargas hasta ese momento (incluyendo esta)
+      const stockAntes = calcStock(c.tipo, c.fecha, c.hora, c.surtidor_inicio);
+      const stockDespues = stockAntes - Math.round(c.litros);
+      const stockColor = stockDespues < 500 ? '#C00000' : stockDespues < 1500 ? '#C55A11' : '#375623';
+      return `
+    <div style="background:white;border-radius:10px;padding:12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.06)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div>
+          <span style="font-weight:700;font-size:14px;color:#1E6FAF">${c.unidad}</span>
+          <span style="font-size:12px;color:#888;margin-left:6px">${c.fecha}</span>
+          <br><span style="font-size:12px;color:#888">${c.km?.toLocaleString('es-AR')||'—'} km | ${c.hora?c.hora+' hs | ':''} ${c.usuario||'—'}</span>
+        </div>
+        <div style="text-align:right">
+          <span style="font-weight:700;font-size:15px">${Math.round(c.litros).toLocaleString('es-AR')} lts</span><br>
+          <span class="badge ${c.tipo==='premium'?'badge-green':'badge-blue'}">${c.tipo==='premium'?'Premium':'Común'}</span>
+        </div>
+      </div>
+      <div style="background:#f8f9fa;border-radius:8px;padding:6px 10px;font-size:12px;color:#555;display:flex;justify-content:space-between;margin-bottom:6px">
+        <span>Surtidor inicio: <strong>${c.surtidor_inicio?.toLocaleString('es-AR')||'—'}</strong></span>
+        <span>Final: <strong>${c.surtidor_fin?.toLocaleString('es-AR')||'—'}</strong></span>
+        <span>Dif: <strong>${c.surtidor_fin&&c.surtidor_inicio?Math.round(c.surtidor_fin-c.surtidor_inicio).toLocaleString('es-AR'):Math.round(c.litros).toLocaleString('es-AR')} lts</strong></span>
+      </div>
+      <div style="background:#f0f7f0;border-radius:8px;padding:6px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center">
+        <span style="color:#555">Stock ${c.tipo==='premium'?'Premium':'Común'} despues de esta carga:</span>
+        <span style="font-weight:700;color:${stockColor};font-size:13px">${stockDespues.toLocaleString('es-AR')} lts</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button onclick="editarCarga(${JSON.stringify(c).replace(/"/g,'&quot;')})"
+          style="padding:4px 12px;border:1px solid #2E75B6;border-radius:6px;background:#EBF2FA;color:#1E6FAF;font-size:11px;cursor:pointer;font-family:inherit">
+          Editar
+        </button>
+        <button onclick="eliminarCarga('${c.id}')"
+          style="padding:4px 12px;border:1px solid #C00000;border-radius:6px;background:#FCEBEB;color:#C00000;font-size:11px;cursor:pointer;font-family:inherit">
+          Borrar
+        </button>
+      </div>
+    </div>`;
+    }).join('');
+}
+
+// ── TIPO SELECTORS ──
+function selTipo(t){
+  tipoComb = t;
+  document.getElementById('btn-comun').className = 'radio-btn'+(t==='comun'?' sel-blue':'');
+  document.getElementById('btn-comun').style.opacity = t==='comun'?'1':'.5';
+  document.getElementById('btn-premium').className = 'radio-btn'+(t==='premium'?' sel-green':'');
+  document.getElementById('btn-premium').style.opacity = t==='premium'?'1':'.5';
+}
+function selCarga(c){
+  tipoCarga = c;
+  document.getElementById('btn-lleno').className = 'radio-btn'+(c==='lleno'?' sel-blue':'');
+  document.getElementById('btn-lleno').style.opacity = c==='lleno'?'1':'.5';
+  document.getElementById('btn-recarga').className = 'radio-btn'+(c==='recarga'?' sel-blue':'');
+  document.getElementById('btn-recarga').style.opacity = c==='recarga'?'1':'.5';
+}
+function selRepTipo(t){
+  repTipo = t;
+  document.getElementById('rep-btn-comun').className = 'radio-btn'+(t==='comun'?' sel-blue':'');
+  document.getElementById('rep-btn-comun').style.opacity = t==='comun'?'1':'.5';
+  document.getElementById('rep-btn-premium').className = 'radio-btn'+(t==='premium'?' sel-green':'');
+  document.getElementById('rep-btn-premium').style.opacity = t==='premium'?'1':'.5';
+}
+
+// ── SURTIDOR ──
+function checkOtroUnidad(){
+  const val = document.getElementById('unidad').value;
+  const box = document.getElementById('otro-unidad-box');
+  box.style.display = val === '__otro__' ? 'block' : 'none';
+  if(val !== '__otro__') document.getElementById('otro-unidad-txt').value = '';
+}
+
+function getUnidadFinal(){
+  const val = document.getElementById('unidad').value;
+  if(val === '__otro__'){
+    const txt = document.getElementById('otro-unidad-txt').value.trim();
+    return txt || null;
+  }
+  return val || null;
+}
+
+function calcLitros(){
+  const ini = parseFloat(document.getElementById('surtidor-inicio').value)||0;
+  const fin = parseFloat(document.getElementById('surtidor-fin').value)||0;
+  const box = document.getElementById('litros-box');
+  if(ini>0 && fin>ini){
+    const lts = Math.round((fin-ini)*10)/10;
+    document.getElementById('litros-result').textContent = lts.toLocaleString('es-AR');
+    box.style.display = 'block';
+    return lts;
+  }
+  box.style.display = 'none';
+  return 0;
+}
+document.getElementById('surtidor-inicio').addEventListener('input', calcLitros);
+document.getElementById('surtidor-fin').addEventListener('input', calcLitros);
+
+// ── GUARDAR CARGA ──
+async function guardarCarga(){
+  const unidad = getUnidadFinal();
+  const km = parseInt(document.getElementById('km').value);
+  const ini = parseFloat(document.getElementById('surtidor-inicio').value);
+  const fin = parseFloat(document.getElementById('surtidor-fin').value);
+  const fecha = document.getElementById('fecha').value;
+  if(!unidad||!km||!ini||!fin||!fecha){ alert('Completá todos los campos.'); return; }
+  if(fin<=ini){ alert('El nro final debe ser mayor al inicial.'); return; }
+  // Validacion KM: avisa si parece incorrecto pero deja confirmar
+  const { data: ultCargas } = await sb.from('cargas').select('km').eq('unidad',unidad).order('km',{ascending:false}).limit(1);
+  if(ultCargas && ultCargas.length > 0 && ultCargas[0].km > 0){
+    const ultimoKm = ultCargas[0].km;
+    if(km > ultimoKm * 2){
+      const ok = confirm('⚠️ El KM ingresado ('+km.toLocaleString('es-AR')+') parece muy alto.\nÚltimo KM registrado para '+unidad+': '+ultimoKm.toLocaleString('es-AR')+'\n\n¿Confirmás que el KM es correcto?');
+      if(!ok) return;
+    }
+    if(km < ultimoKm - 1000){
+      const ok = confirm('⚠️ El KM ingresado ('+km.toLocaleString('es-AR')+') es menor al último registrado ('+ultimoKm.toLocaleString('es-AR')+').\n¿Es una carga de fecha anterior? ¿Confirmás?');
+      if(!ok) return;
+    }
+  }
+  const litros = Math.round((fin-ini)*10)/10;
+  // Proteccion contra duplicados: verificar si ya existe una carga igual
+  const { data: dupCheck } = await sb.from('cargas').select('id')
+    .eq('unidad', unidad).eq('fecha', fecha)
+    .eq('surtidor_inicio', ini).eq('surtidor_fin', fin).limit(1);
+  if(dupCheck && dupCheck.length > 0){
+    alert('⚠️ Esta carga ya está registrada (misma unidad, fecha y surtidor). No se guardó para evitar duplicados.');
+    return;
+  }
+  showLoading(true);
+  const ahora = new Date();
+  const hora = ahora.getHours().toString().padStart(2,'0') + ':' + ahora.getMinutes().toString().padStart(2,'0');
+  const { error } = await sb.from('cargas').insert([{
+    unidad, km, surtidor_inicio: ini, surtidor_fin: fin,
+    litros, tipo: tipoComb, carga_tipo: tipoCarga,
+    fecha, hora: hora, usuario: currentUser
+  }]);
+  showLoading(false);
+  if(error){ alert('Error al guardar: '+error.message); return; }
+  document.getElementById('form-card').style.display = 'none';
+  document.getElementById('success-card').style.display = 'block';
+  document.getElementById('success-detail').textContent = unidad+' — '+litros.toLocaleString('es-AR')+' lts — '+fecha;
+  await mostrarConsumoAlert(unidad, km, litros);
+  await checkStockAlertas();
+}
+
+async function mostrarConsumoAlert(unidad, kmActual, litros){
+  const { data } = await sb.from('cargas').select('km,litros').eq('unidad',unidad).order('km',{ascending:false}).limit(5);
+  const alerta = document.getElementById('consumo-alert');
+  if(!data||data.length<2){ alerta.style.display='none'; return; }
+  const anterior = data.find(d => d.km < kmActual);
+  if(!anterior){ alerta.style.display='none'; return; }
+  const kmRec = kmActual - anterior.km;
+  if(kmRec<=0){ alerta.style.display='none'; return; }
+  const ltsKm = litros/kmRec;
+  const kmLt = kmRec/litros;
+  const promData = data.slice(1);
+  let promLtsKm = ltsKm;
+  if(promData.length>=2){
+    let suma=0,n=0;
+    for(let i=1;i<promData.length;i++){
+      const dr=promData[i-1].km-promData[i].km;
+      if(dr>0){ suma+=promData[i-1].litros/dr; n++; }
+    }
+    if(n>0) promLtsKm=suma/n;
+  }
+  const desvio=Math.abs(ltsKm-promLtsKm)/promLtsKm;
+  let cls,msg;
+  if(desvio>0.2){ cls='alert-box alert-danger'; msg='Consumo '+ltsKm.toFixed(3)+' lts/km — Promedio: '+promLtsKm.toFixed(3)+' lts/km. Variacion del '+Math.round(desvio*100)+'% — revisar!'; }
+  else if(desvio>0.1){ cls='alert-box alert-warn'; msg='Consumo: '+ltsKm.toFixed(3)+' lts/km ('+kmLt.toFixed(1)+' km/lt) — leve variacion vs promedio'; }
+  else { cls='alert-box alert-ok'; msg='Consumo: '+ltsKm.toFixed(3)+' lts/km ('+kmLt.toFixed(1)+' km/lt) — normal'; }
+  alerta.className=cls; alerta.textContent=msg; alerta.style.display='block';
+}
+
+function nuevaCarga(){
+  document.getElementById('form-card').style.display='block';
+  document.getElementById('success-card').style.display='none';
+  ['unidad','km','surtidor-inicio','surtidor-fin','otro-unidad-txt'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('otro-unidad-box').style.display='none';
+  document.getElementById('litros-box').style.display='none';
+  document.getElementById('fecha').value=hoy;
+}
+
+// ── CHECK STOCK ALERTAS ──
+async function checkStockAlertas(){
+  const umbralComun   = parseInt(localStorage.getItem('umbral_comun')||'0');
+  const umbralPremium = parseInt(localStorage.getItem('umbral_premium')||'0');
+  const waNumero      = localStorage.getItem('wa_numero')||'';
+  const waNumero2     = localStorage.getItem('wa_numero2')||'';
+  if(!umbralComun && !umbralPremium) return;
+
+  const { data: cargas }  = await sb.from('cargas').select('tipo,litros');
+  const { data: repos }   = await sb.from('reposiciones').select('tipo,litros');
+  if(!cargas||!repos) return;
+
+  const despComun  = cargas.filter(c=>c.tipo==='comun').reduce((s,c)=>s+c.litros,0);
+  const despPrem   = cargas.filter(c=>c.tipo==='premium').reduce((s,c)=>s+c.litros,0);
+  const repComun   = repos.filter(r=>r.tipo==='comun').reduce((s,r)=>s+r.litros,0);
+  const repPrem    = repos.filter(r=>r.tipo==='premium').reduce((s,r)=>s+r.litros,0);
+  const stockComun = Math.round(repComun - despComun);
+  const stockPrem  = Math.round(repPrem  - despPrem);
+
+  // Alerta común
+  const elComun = document.getElementById('alerta-stock-comun');
+  if(umbralComun>0 && repComun>0 && stockComun<=umbralComun){
+    document.getElementById('alerta-stock-comun-txt').innerHTML =
+      'Stock actual: <strong>'+stockComun.toLocaleString('es-AR')+' lts</strong> — Umbral: '+umbralComun.toLocaleString('es-AR')+' lts'+
+      (waNumero ? '<br><a href="'+generarLinkWA('común', stockComun, waNumero)+'" target="_blank" style="display:inline-block;margin-top:8px;margin-right:6px;background:#25D366;color:white;padding:6px 14px;border-radius:8px;font-weight:600;text-decoration:none">📱 Avisar Nro 1</a>' : '')+
+      (waNumero2 ? '<a href="'+generarLinkWA('común', stockComun, waNumero2)+'" target="_blank" style="display:inline-block;margin-top:8px;background:#128C7E;color:white;padding:6px 14px;border-radius:8px;font-weight:600;text-decoration:none">📱 Avisar Nro 2</a>' : '');
+    elComun.style.display='block';
+  } else { elComun.style.display='none'; }
+
+  // Alerta premium
+  const elPrem = document.getElementById('alerta-stock-premium');
+  if(umbralPremium>0 && repPrem>0 && stockPrem<=umbralPremium){
+    document.getElementById('alerta-stock-premium-txt').innerHTML =
+      'Stock actual: <strong>'+stockPrem.toLocaleString('es-AR')+' lts</strong> — Umbral: '+umbralPremium.toLocaleString('es-AR')+' lts'+
+      (waNumero ? '<br><a href="'+generarLinkWA('premium', stockPrem, waNumero)+'" target="_blank" style="display:inline-block;margin-top:8px;margin-right:6px;background:#25D366;color:white;padding:6px 14px;border-radius:8px;font-weight:600;text-decoration:none">📱 Avisar Nro 1</a>' : '')+
+      (waNumero2 ? '<a href="'+generarLinkWA('premium', stockPrem, waNumero2)+'" target="_blank" style="display:inline-block;margin-top:8px;background:#128C7E;color:white;padding:6px 14px;border-radius:8px;font-weight:600;text-decoration:none">📱 Avisar Nro 2</a>' : '');
+    elPrem.style.display='block';
+  } else { elPrem.style.display='none'; }
+}
+
+function generarLinkWA(tipo, stock, numero){
+  const fecha = new Date().toLocaleDateString('es-AR');
+  const msg = encodeURIComponent(
+    '⚠️ ALERTA STOCK COMBUSTIBLE\n'+
+    'Gas Oil '+tipo.toUpperCase()+': '+stock.toLocaleString('es-AR')+' lts disponibles\n'+
+    'Fecha: '+fecha+'\n'+
+    'Por favor coordinar reposición.'
+  );
+  return 'https://wa.me/'+numero+'?text='+msg;
+}
+
+// ── PANEL ──
+async function loadPanel(){
+  const { data: todas } = await sb.from('cargas').select('*').order('fecha',{ascending:false}).order('created_at',{ascending:false}).limit(200);
+  if(!todas) return;
+
+  const hoyCargas = todas.filter(c=>c.fecha===hoy);
+  document.getElementById('p-cargas-hoy').textContent = hoyCargas.length;
+  document.getElementById('p-lts-hoy').textContent = Math.round(hoyCargas.reduce((s,c)=>s+c.litros,0)).toLocaleString('es-AR');
+
+  // KM actual = el de la carga mas reciente por fecha (no el maximo)
+  const kmMap={};
+  const kmFechaMap={};
+  todas.forEach(c=>{
+    const fechaHora = c.fecha + (c.hora||'00:00') + (c.created_at||'');
+    if(!kmMap[c.unidad] || fechaHora > kmFechaMap[c.unidad]){
+      kmMap[c.unidad] = c.km;
+      kmFechaMap[c.unidad] = fechaHora;
+    }
+  });
+  const kmDiv=document.getElementById('p-km-unidades');
+  const entries=Object.entries(kmMap);
+  kmDiv.innerHTML=entries.length?entries.map(([u,km])=>`
+    <div class="row-item"><span style="font-weight:600">${u}</span>
+    <span style="color:#555">${km.toLocaleString('es-AR')} km</span></div>`).join('')
+    :'<p style="font-size:13px;color:#888;text-align:center;padding:.75rem 0">Sin datos</p>';
+
+  const ul=document.getElementById('p-ultimas');
+  ul.innerHTML=todas.slice(0,15).map(c=>`
+    <div class="row-item" style="align-items:center">
+      <div style="flex:1">
+        <span style="font-weight:600">${c.unidad}</span>
+        <span style="font-size:12px;color:#888;margin-left:6px">${c.fecha}</span><br>
+        <span style="font-size:12px;color:#888">${c.km.toLocaleString('es-AR')} km | ${c.hora||''} | ${c.usuario}</span>
+      </div>
+      <div style="text-align:right;margin-right:8px">
+        <span style="font-weight:600">${Math.round(c.litros).toLocaleString('es-AR')} lts</span><br>
+        <span class="badge ${c.tipo==='premium'?'badge-green':'badge-blue'}">${c.tipo==='premium'?'Premium':'Común'}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <button onclick="editarCarga(${JSON.stringify(c).replace(/"/g,'&quot;')})" 
+          style="padding:3px 8px;border:1px solid #2E75B6;border-radius:6px;background:#EBF2FA;color:#1E6FAF;font-size:11px;cursor:pointer;font-family:inherit">
+          Editar
+        </button>
+        <button onclick="eliminarCarga('${c.id}')" 
+          style="padding:3px 8px;border:1px solid #C00000;border-radius:6px;background:#FCEBEB;color:#C00000;font-size:11px;cursor:pointer;font-family:inherit">
+          Borrar
+        </button>
+      </div>
+    </div>`).join('') || '<p style="font-size:13px;color:#888;text-align:center;padding:.75rem 0">Sin cargas</p>';
+
+  // Cargar meses disponibles para export
+  const meses = [...new Set(todas.map(c=>c.fecha.substring(0,7)))].sort().reverse();
+  const sel = document.getElementById('export-mes');
+  sel.innerHTML = '<option value="">— Seleccionar mes —</option>' +
+    meses.map(m => {
+      const [y,mo] = m.split('-');
+      const nombre = new Date(y,parseInt(mo)-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
+      return `<option value="${m}">${nombre}</option>`;
+    }).join('');
+}
+
+// ── EXPORTAR EXCEL ──
+async function exportarExcel(){
+  const mes = document.getElementById('export-mes').value;
+  if(!mes){ alert('Seleccioná un mes primero.'); return; }
+  showLoading(true);
+  // Traer todas las cargas y filtrar por mes del lado del cliente
+  const { data } = await sb.from('cargas').select('*')
+    .order('created_at',{ascending:true});
+  showLoading(false);
+  if(!data||!data.length){ alert('No hay cargas registradas.'); return; }
+
+  // Filtrar por mes — soporta fecha como string '2026-04-28' o Date
+  const dataFiltrada = data.filter(c => {
+    if(!c.fecha) return false;
+    const fechaStr = typeof c.fecha === 'string' ? c.fecha : new Date(c.fecha).toISOString();
+    return fechaStr.startsWith(mes);
+  });
+
+  if(!dataFiltrada||!dataFiltrada.length){ alert('No hay cargas para '+mes+'. Verificá que el mes seleccionado tenga cargas registradas.'); return; }
+
+  const [y,mo] = mes.split('-');
+  const nombreMes = new Date(y,parseInt(mo)-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'}).toUpperCase();
+
+  // Build worksheet data
+  const headers = ['FECHA','PATENTE','KM UNIDAD','INICIO SURTIDOR','FINAL SURTIDOR','LITROS','TIPO GO','TIPO CARGA','USUARIO'];
+  const rows = dataFiltrada.map(c => [
+    c.fecha, c.unidad, c.km,
+    c.surtidor_inicio, c.surtidor_fin, c.litros,
+    c.tipo==='premium'?'GAS OIL PREMIUM':'GAS OIL COMÚN',
+    c.carga_tipo==='lleno'?'TANQUE LLENO':'RECARGA PARCIAL',
+    c.usuario
+  ]);
+
+  // Resumen por equipo
+  const resumen = {};
+  dataFiltrada.forEach(c=>{
+    if(!resumen[c.unidad]) resumen[c.unidad]={cargas:0,litros:0};
+    resumen[c.unidad].cargas++;
+    resumen[c.unidad].litros+=c.litros;
+  });
+
+  const wb = XLSX.utils.book_new();
+
+  // Hoja 1: detalle
+  const ws1data = [['CONTROL DE COMBUSTIBLE — '+nombreMes], [], headers, ...rows];
+  const ws1 = XLSX.utils.aoa_to_sheet(ws1data);
+  ws1['!cols'] = [{wch:10},{wch:12},{wch:14},{wch:16},{wch:16},{wch:10},{wch:18},{wch:16},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Cargas '+mes);
+
+  // Hoja 2: resumen
+  const resRows = [
+    ['RESUMEN POR EQUIPO — '+nombreMes], [],
+    ['PATENTE','N° CARGAS','LTS TOTAL','PROM LTS/CARGA'],
+    ...Object.entries(resumen).map(([u,v])=>[u, v.cargas, Math.round(v.litros), Math.round(v.litros/v.cargas)]),
+    [],
+    ['TOTAL', dataFiltrada.length, Math.round(dataFiltrada.reduce((s,c)=>s+c.litros,0)), '']
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(resRows);
+  ws2['!cols'] = [{wch:14},{wch:12},{wch:14},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Resumen');
+
+  XLSX.writeFile(wb, 'combustible_'+mes+'.xlsx');
+}
+
+// ── CONSUMO ──
+async function loadConsumo(){
+  const { data } = await sb.from('cargas').select('unidad,km,litros').order('km',{ascending:true});
+  if(!data) return;
+  const porUnidad={};
+  data.forEach(c=>{ if(!porUnidad[c.unidad]) porUnidad[c.unidad]=[]; porUnidad[c.unidad].push(c); });
+  const div=document.getElementById('c-tabla');
+  let html='';
+  Object.entries(porUnidad).forEach(([u,cargas])=>{
+    if(cargas.length<2){ html+=`<div class="row-item"><span style="font-weight:600">${u}</span><span class="badge badge-gray">1 carga</span></div>`; return; }
+    const consumos=[];
+    for(let i=1;i<cargas.length;i++){
+      const dr=cargas[i].km-cargas[i-1].km;
+      if(dr>0) consumos.push(cargas[i].litros/dr);
+    }
+    if(!consumos.length) return;
+    const avg=consumos.reduce((s,v)=>s+v,0)/consumos.length;
+    const last=consumos[consumos.length-1];
+    const desvio=consumos.length>1?Math.abs(last-avg)/avg:0;
+    const badgeClass=desvio>0.2?'badge-red':desvio>0.1?'badge-amber':'badge-green';
+    const badgeTxt=desvio>0.2?'Revisar':'Normal';
+    html+=`<div class="row-item">
+      <div><span style="font-weight:600">${u}</span><br>
+        <span style="font-size:12px;color:#888">${cargas.length} cargas</span></div>
+      <div style="text-align:right">
+        <span style="font-weight:600;font-size:14px">${avg.toFixed(3)} lts/km</span><br>
+        <span style="font-size:12px;color:#888">${(1/avg).toFixed(2)} km/lt</span><br>
+        <span class="badge ${badgeClass}">${badgeTxt}</span>
+      </div></div>`;
+  });
+  div.innerHTML=html||'<p style="font-size:13px;color:#888;text-align:center;padding:.75rem 0">Necesitás al menos 2 cargas por unidad</p>';
+}
+
+// ── TANQUES ──
+let verTodasRepos = false;
+async function loadTanques(){
+  const { data: cargas }=await sb.from('cargas').select('tipo,litros');
+  const { data: repos }=await sb.from('reposiciones').select('*').order('fecha',{ascending:false});
+  if(!cargas||!repos) return;
+  const despComun=cargas.filter(c=>c.tipo==='comun').reduce((s,c)=>s+c.litros,0);
+  const despPrem=cargas.filter(c=>c.tipo==='premium').reduce((s,c)=>s+c.litros,0);
+  const repComun=repos.filter(r=>r.tipo==='comun').reduce((s,r)=>s+r.litros,0);
+  const repPrem=repos.filter(r=>r.tipo==='premium').reduce((s,r)=>s+r.litros,0);
+  const stComun=Math.round(repComun-despComun);
+  const stPrem=Math.round(repPrem-despPrem);
+  stockActual={comun:stComun, premium:stPrem};
+  previewAjuste();
+  const umbC=parseInt(localStorage.getItem('umbral_comun')||'0');
+  const umbP=parseInt(localStorage.getItem('umbral_premium')||'0');
+  document.getElementById('t-stock-comun').textContent=repComun>0?stComun.toLocaleString('es-AR')+' lts':'Sin datos';
+  document.getElementById('t-stock-comun').style.color=umbC>0&&stComun<=umbC?'#C00000':'#1E6FAF';
+  document.getElementById('t-stock-premium').textContent=repPrem>0?stPrem.toLocaleString('es-AR')+' lts':'Sin datos';
+  document.getElementById('t-stock-premium').style.color=umbP>0&&stPrem<=umbP?'#C00000':'#27500A';
+  document.getElementById('umbral-comun-txt').textContent=umbC>0?umbC.toLocaleString('es-AR'):'no configurado';
+  document.getElementById('umbral-premium-txt').textContent=umbP>0?umbP.toLocaleString('es-AR'):'no configurado';
+  const div=document.getElementById('t-repos');
+  repos.sort((a,b)=> (b.fecha||'').localeCompare(a.fecha||'') || (b.hora||'').localeCompare(a.hora||''));
+  const lista = verTodasRepos ? repos : repos.slice(0,10);
+  const botonVer = repos.length>10
+    ? '<button onclick="verTodasRepos=!verTodasRepos;loadTanques()" style="width:100%;margin-top:8px;padding:8px;border:1px solid #1E6FAF;border-radius:8px;background:white;color:#1E6FAF;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">'+(verTodasRepos?'Ver solo las últimas 10':'Ver todas ('+repos.length+')')+'</button>'
+    : '';
+  div.innerHTML=repos.length?lista.map(r=>`
+    <div class="row-item" style="flex-direction:column;align-items:stretch">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><span style="font-weight:600;${r.remito==='AJUSTE'?'color:#C55A11':''}">${r.remito==='AJUSTE'?'⚙️ Ajuste de stock':'Remito '+r.remito}</span><br>
+          <span style="font-size:12px;color:#888">${r.fecha}${r.hora?' '+r.hora+' hs':''}${r.proveedor?' | '+r.proveedor:''}</span></div>
+        <div style="text-align:right">
+          <span style="font-weight:600;${r.litros<0?'color:#C00000':''}">${r.remito==='AJUSTE'&&r.litros>0?'+':''}${Math.round(r.litros).toLocaleString('es-AR')} lts</span><br>
+          <span class="badge ${r.tipo==='premium'?'badge-green':'badge-blue'}">${r.tipo==='premium'?'Premium':'Común'}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <button onclick="editarReposicion(${JSON.stringify(r).replace(/"/g,'&quot;')})"
+          style="padding:3px 10px;border:1px solid #2E75B6;border-radius:6px;background:#EBF2FA;color:#1E6FAF;font-size:11px;cursor:pointer;font-family:inherit">
+          Editar
+        </button>
+        <button onclick="eliminarReposicion('${r.id}')"
+          style="padding:3px 10px;border:1px solid #C00000;border-radius:6px;background:#FCEBEB;color:#C00000;font-size:11px;cursor:pointer;font-family:inherit">
+          Borrar
+        </button>
+      </div>
+    </div>`).join('') + botonVer
+    :'<p style="font-size:13px;color:#888;text-align:center;padding:.75rem 0">Sin reposiciones</p>';
+}
+
+// ── EXPORTAR REPOSICIONES Y AJUSTES ──
+async function datosReposExport(){
+  showLoading(true);
+  const { data, error } = await sb.from('reposiciones').select('*');
+  showLoading(false);
+  if(error){ alert('Error: '+error.message); return null; }
+  if(!data||!data.length){ alert('No hay reposiciones registradas.'); return null; }
+  data.sort((a,b)=> (a.fecha||'').localeCompare(b.fecha||'') || (a.hora||'').localeCompare(b.hora||''));
+  const fmtFecha = f => f ? f.split('-').reverse().join('/') : '';
+  const filas = data.map(r=>[
+    fmtFecha(r.fecha), r.hora||'',
+    r.remito==='AJUSTE' ? 'AJUSTE' : 'REPOSICIÓN',
+    r.tipo==='premium' ? 'PREMIUM' : 'COMÚN',
+    r.remito==='AJUSTE' ? '' : (r.remito||''),
+    r.proveedor||'',
+    Math.round(r.litros||0)
+  ]);
+  const tot = t => Math.round(data.filter(r=>r.tipo===t).reduce((s,r)=>s+(r.litros||0),0));
+  return { filas, totComun: tot('comun'), totPrem: tot('premium') };
+}
+
+async function exportarReposExcel(){
+  const d = await datosReposExport(); if(!d) return;
+  showLoading(true);
+  const { data: repos } = await sb.from('reposiciones').select('*');
+  const { data: cargas, error } = await sb.from('cargas').select('*');
+  showLoading(false);
+  if(error){ alert('Error: '+error.message); return; }
+  const fmtFecha = f => f ? f.split('-').reverse().join('/') : '';
+  const GO = t => t==='premium' ? 'PREMIUM' : 'COMÚN';
+
+  // Timeline: reposiciones/ajustes y cargas juntas (a igual fecha/hora va primero la reposición)
+  const movs = [
+    ...(repos||[]).map(r=>({fecha:r.fecha||'', hora:r.hora||'99:99', orden:0, sub:0, r})),
+    ...(cargas||[]).map(c=>({fecha:c.fecha||'', hora:c.hora||'00:00', orden:1, sub:c.surtidor_inicio||0, c}))
+  ].sort((a,b)=> a.fecha.localeCompare(b.fecha) || a.hora.localeCompare(b.hora) || a.orden-b.orden || a.sub-b.sub);
+
+  const stock = {comun:0, premium:0};
+  const filasMov = movs.map(m=>{
+    if(m.r){
+      const r=m.r, lts=Math.round(r.litros||0);
+      stock[r.tipo]+=lts;
+      const ajuste = r.remito==='AJUSTE';
+      return [fmtFecha(r.fecha), r.hora||'', ajuste?'AJUSTE':'REPOSICIÓN', GO(r.tipo),
+        ajuste?'':(r.remito||''), r.proveedor||'',
+        lts>0?lts:'', lts<0?-lts:'', stock.comun, stock.premium];
+    }
+    const c=m.c, lts=Math.round(c.litros||0);
+    stock[c.tipo]-=lts;
+    return [fmtFecha(c.fecha), c.hora||'', 'CARGA', GO(c.tipo),
+      c.unidad||'', (c.usuario||'')+(c.km?' — '+Number(c.km).toLocaleString('es-AR')+' km':''),
+      '', lts, stock.comun, stock.premium];
+  });
+
+  const wb = XLSX.utils.book_new();
+  const titulo = ['Generado: '+new Date().toLocaleString('es-AR')];
+
+  // Hoja 1: movimientos con stock corrido
+  const ws1 = XLSX.utils.aoa_to_sheet([
+    ['MOVIMIENTOS DEL TANQUE — BARBIERO S.R.L.'], titulo, [],
+    ['FECHA','HORA','MOVIMIENTO','GAS OIL','REMITO / PATENTE','DETALLE','ENTRADA (LTS)','SALIDA (LTS)','STOCK COMÚN','STOCK PREMIUM'],
+    ...filasMov, [],
+    ['','','','','','STOCK FINAL','','',stock.comun,stock.premium]
+  ]);
+  ws1['!cols']=[{wch:11},{wch:7},{wch:13},{wch:10},{wch:18},{wch:28},{wch:14},{wch:13},{wch:13},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Movimientos');
+
+  // Hoja 2: reposiciones y ajustes
+  const ws2 = XLSX.utils.aoa_to_sheet([
+    ['REPOSICIONES Y AJUSTES DE STOCK'], titulo, [],
+    ['FECHA','HORA','MOVIMIENTO','GAS OIL','REMITO','PROVEEDOR / MOTIVO','LITROS'],
+    ...d.filas, [],
+    ['','','','TOTAL COMÚN','','',d.totComun],
+    ['','','','TOTAL PREMIUM','','',d.totPrem]
+  ]);
+  ws2['!cols']=[{wch:11},{wch:7},{wch:13},{wch:14},{wch:20},{wch:28},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Reposiciones');
+
+  // Hoja 3: cargas
+  const cargasOrd = (cargas||[]).slice().sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.hora||'').localeCompare(b.hora||'')||(a.surtidor_inicio||0)-(b.surtidor_inicio||0));
+  const totC = t => Math.round(cargasOrd.filter(c=>c.tipo===t).reduce((s,c)=>s+(c.litros||0),0));
+  const ws3 = XLSX.utils.aoa_to_sheet([
+    ['CARGAS DE COMBUSTIBLE'], titulo, [],
+    ['FECHA','HORA','PATENTE','KM UNIDAD','INICIO SURTIDOR','FINAL SURTIDOR','LITROS','GAS OIL','TIPO CARGA','USUARIO'],
+    ...cargasOrd.map(c=>[fmtFecha(c.fecha), c.hora||'', c.unidad||'', c.km, c.surtidor_inicio, c.surtidor_fin,
+      Math.round(c.litros||0), GO(c.tipo), c.carga_tipo==='lleno'?'TANQUE LLENO':'RECARGA PARCIAL', c.usuario||'']),
+    [],
+    ['','','','','','TOTAL COMÚN',totC('comun')],
+    ['','','','','','TOTAL PREMIUM',totC('premium')]
+  ]);
+  ws3['!cols']=[{wch:11},{wch:7},{wch:12},{wch:12},{wch:16},{wch:16},{wch:10},{wch:10},{wch:16},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Cargas');
+
+  XLSX.writeFile(wb, 'combustible_movimientos_'+hoy+'.xlsx');
+}
+
+async function exportarReposPDF(){
+  const d = await datosReposExport(); if(!d) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  doc.setFontSize(14); doc.setTextColor(31,78,121);
+  doc.text('Reposiciones y ajustes de stock', 14, 16);
+  doc.setFontSize(9); doc.setTextColor(120);
+  doc.text('Barbiero S.R.L. — Generado: '+new Date().toLocaleString('es-AR'), 14, 22);
+  const n = v => v.toLocaleString('es-AR');
+  doc.autoTable({
+    startY: 27,
+    head: [['Fecha','Hora','Movimiento','Gas oil','Remito','Proveedor / Motivo','Litros']],
+    body: d.filas.map(f=>[...f.slice(0,6), n(f[6])]),
+    foot: [
+      [{content:'Total común', colSpan:6, styles:{halign:'right'}}, n(d.totComun)],
+      [{content:'Total premium', colSpan:6, styles:{halign:'right'}}, n(d.totPrem)]
+    ],
+    styles: { fontSize:8, cellPadding:1.8 },
+    headStyles: { fillColor:[31,78,121] },
+    footStyles: { fillColor:[235,242,250], textColor:[31,78,121], fontStyle:'bold' },
+    columnStyles: { 6:{ halign:'right' } },
+    didParseCell: h => {
+      if(h.section==='body'){
+        if(h.row.raw[2]==='AJUSTE') h.cell.styles.textColor=[197,90,17];
+        if(h.column.index===6 && d.filas[h.row.index][6]<0) h.cell.styles.textColor=[192,0,0];
+      }
+    }
+  });
+  doc.save('reposiciones_'+hoy+'.pdf');
+}
+
+// ── AJUSTE DE STOCK ──
+let stockActual={comun:0, premium:0};
+
+function previewAjuste(){
+  const el=document.getElementById('aj-preview'); if(!el) return;
+  const tipo=document.getElementById('aj-tipo').value;
+  const val=document.getElementById('aj-real').value;
+  const actual=stockActual[tipo]||0;
+  if(val===''){ el.innerHTML='Stock en la app: <strong>'+actual.toLocaleString('es-AR')+' lts</strong>'; return; }
+  const dif=Math.round(parseFloat(val)-actual);
+  el.innerHTML='Stock en la app: <strong>'+actual.toLocaleString('es-AR')+' lts</strong> → Ajuste: <strong style="color:'+(dif<0?'#C00000':'#375623')+'">'+(dif>0?'+':'')+dif.toLocaleString('es-AR')+' lts</strong>';
+}
+
+async function guardarAjuste(){
+  const tipo=document.getElementById('aj-tipo').value;
+  const val=document.getElementById('aj-real').value;
+  if(val===''||isNaN(parseFloat(val))||parseFloat(val)<0){ alert('Ingresá el stock real del tanque.'); return; }
+  await loadTanques(); // recalcular con datos frescos
+  const dif=Math.round(parseFloat(val)-(stockActual[tipo]||0));
+  if(dif===0){ alert('El stock ya coincide, no hace falta ajuste.'); return; }
+  const motivo=document.getElementById('aj-motivo').value.trim();
+  if(!confirm('Registrar ajuste de '+(dif>0?'+':'')+dif.toLocaleString('es-AR')+' lts en Gas oil '+(tipo==='premium'?'premium':'común')+'?')) return;
+  const now=new Date();
+  const fecha=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const hora=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  showLoading(true);
+  const { error }=await sb.from('reposiciones').insert([{tipo,litros:dif,remito:'AJUSTE',proveedor:motivo||'Ajuste de stock',fecha,hora}]);
+  showLoading(false);
+  if(error){ alert('Error: '+error.message); return; }
+  document.getElementById('aj-real').value='';
+  document.getElementById('aj-motivo').value='';
+  alert('Ajuste registrado.');
+  loadTanques();
+  checkStockAlertas();
+}
+
+async function guardarReposicion(){
+  const litros=parseFloat(document.getElementById('rep-litros').value);
+  const remito=document.getElementById('rep-remito').value.trim();
+  const proveedor=document.getElementById('rep-proveedor').value.trim();
+  const fecha=document.getElementById('rep-fecha').value;
+  const hora=document.getElementById('rep-hora').value||new Date().getHours().toString().padStart(2,'0')+':'+new Date().getMinutes().toString().padStart(2,'0');
+  if(!litros||litros<=0){ alert('Ingresá los litros.'); return; }
+  if(!remito){ alert('Ingresá el nro de remito.'); return; }
+  showLoading(true);
+  const { error }=await sb.from('reposiciones').insert([{tipo:repTipo,litros,remito,proveedor,fecha,hora}]);
+  showLoading(false);
+  if(error){ alert('Error: '+error.message); return; }
+  document.getElementById('rep-litros').value='';
+  document.getElementById('rep-remito').value='';
+  document.getElementById('rep-proveedor').value='';
+  document.getElementById('rep-hora').value='';
+  alert('Reposicion registrada.');
+  loadTanques();
+  checkStockAlertas();
+}
+
+// ── CONFIG ──
+function cargarConfigLocal(){
+  const umbC=localStorage.getItem('umbral_comun')||'';
+  const umbP=localStorage.getItem('umbral_premium')||'';
+  const waN=localStorage.getItem('wa_numero')||'';
+  const waN2=localStorage.getItem('wa_numero2')||'';
+  document.getElementById('umbral-comun').value=umbC;
+  document.getElementById('umbral-premium').value=umbP;
+  document.getElementById('wa-numero').value=waN;
+  document.getElementById('wa-numero2').value=waN2;
+  if(waN) document.getElementById('wa-preview').style.display='block';
+}
+
+function loadConfig(){
+  cargarConfigLocal();
+  document.getElementById('config-usuario').textContent='Usuario actual: '+currentUser;
+}
+
+function guardarUmbrales(){
+  const umbC=document.getElementById('umbral-comun').value;
+  const umbP=document.getElementById('umbral-premium').value;
+  if(umbC) localStorage.setItem('umbral_comun',umbC);
+  if(umbP) localStorage.setItem('umbral_premium',umbP);
+  document.getElementById('umbral-comun-txt').textContent=umbC?parseInt(umbC).toLocaleString('es-AR'):'no configurado';
+  document.getElementById('umbral-premium-txt').textContent=umbP?parseInt(umbP).toLocaleString('es-AR'):'no configurado';
+  alert('Umbrales guardados. Las alertas se activarán cuando el stock baje de esos valores.');
+  checkStockAlertas();
+}
+
+function guardarWA(){
+  const num=document.getElementById('wa-numero').value.trim();
+  const num2=document.getElementById('wa-numero2').value.trim();
+  if(!num){ alert('Ingresá al menos el número principal.'); return; }
+  localStorage.setItem('wa_numero',num);
+  if(num2) localStorage.setItem('wa_numero2',num2);
+  else localStorage.removeItem('wa_numero2');
+  document.getElementById('wa-preview').style.display='block';
+  alert('Números guardados correctamente. Cuando el stock baje del umbral aparecerán botones para avisar a cada número.');
+}
+</script>
+<!-- MODO SISTEMA: cuando se abre dentro del Sistema Barbiero se oculta el encabezado propio -->
+<style>
+  html.embebido .header{display:none!important}
+  html.embebido body{background:#f5f5f5}
+</style>
+<script>if(window.self!==window.top){document.documentElement.classList.add('embebido');}</script>
+</body>
+</html>

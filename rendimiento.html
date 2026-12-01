@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Rendimiento</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a}
+  .app{max-width:1100px;margin:0 auto;padding:12px}
+  .card{background:white;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .section-title{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap}
+  select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;background:white}
+  .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .metric{background:white;border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .metric-label{font-size:11px;color:#888;margin-bottom:4px;font-weight:500}
+  .metric-value{font-size:22px;font-weight:700;color:#1E6FAF}
+  .metric-sub{font-size:11px;color:#aaa;margin-top:2px}
+  .fila{padding:11px 0;border-bottom:1px solid #f0f0f0}
+  .fila:last-child{border-bottom:none}
+  .fila-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .pat{font-weight:700;color:#1E6FAF;font-size:14px}
+  .kml{font-weight:700;font-size:16px}
+  .det{font-size:12px;color:#888;margin-top:3px}
+  .barra{height:8px;background:#f0f0f0;border-radius:4px;margin-top:7px;overflow:hidden}
+  .barra div{height:100%;border-radius:4px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;margin-left:6px}
+  .b-ok{background:#EAF3DE;color:#27500A}.b-warn{background:#FAEEDA;color:#633806}.b-bad{background:#FCEBEB;color:#7A1A1A}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:right;font-size:11px;color:#666;font-weight:600;padding:8px 6px;border-bottom:2px solid #eee;text-transform:uppercase}
+  th:first-child,td:first-child{text-align:left}
+  td{text-align:right;padding:8px 6px;border-bottom:1px solid #f3f3f3}
+  .nota{font-size:12px;color:#888;line-height:1.5}
+  .btn-green{padding:10px 14px;background:#375623;color:white;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit}
+  .solo-pc{display:none}
+  @media (min-width:900px){
+    .app{padding:20px}
+    .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .solo-pc{display:block}
+    .solo-cel{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <div class="filtros">
+      <select id="f-periodo" onchange="render()"></select>
+      <select id="f-unidad" onchange="render()"><option value="">Todas las unidades</option></select>
+      <button class="btn-green" onclick="exportar()">📥 Excel</button>
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Km/litro flota</div><div class="metric-value" id="m-kml">—</div><div class="metric-sub">promedio ponderado</div></div>
+    <div class="metric"><div class="metric-label">Litros cada 100 km</div><div class="metric-value" id="m-l100">—</div><div class="metric-sub">flota</div></div>
+    <div class="metric"><div class="metric-label">Km recorridos</div><div class="metric-value" id="m-km">—</div><div class="metric-sub">entre cargas</div></div>
+    <div class="metric"><div class="metric-label">Litros</div><div class="metric-value" id="m-lts">—</div><div class="metric-sub">usados en el cálculo</div></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title">Rendimiento por unidad</p>
+    <div id="lista" class="solo-cel"></div>
+    <div class="solo-pc"><table id="tabla"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="section-title" id="t-evol">Evolución mensual (km/litro)</p>
+    <div style="overflow-x:auto"><table id="evol"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="nota"><strong>Cómo se calcula:</strong> toma las cargas del módulo Combustible. Entre dos cargas seguidas de la misma unidad, los km recorridos son la diferencia del cuentakilómetros, y los litros son los de la segunda carga. Se suman los km y los litros del período y se divide. Se descartan tramos con km negativos o mayores a 5.000 km (errores de carga).</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
+const MAX_TRAMO = 5000;
+let tramos = [];   // {unidad, mes, km, litros}
+
+const fmt = (n,d=0)=> Number(n).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nombreMes = m => { const [y,mo]=m.split('-'); return new Date(y,mo-1,1).toLocaleDateString('es-AR',{month:'short',year:'2-digit'}); };
+
+async function cargar(){
+  const { data, error } = await sb.from('cargas').select('unidad,km,litros,fecha,hora,surtidor_inicio');
+  if(error||!data){ document.getElementById('lista').innerHTML='<p class="nota">No se pudieron cargar los datos.</p>'; return; }
+  const porU = {};
+  data.filter(c=>c.unidad && c.km>0).forEach(c=>{ (porU[c.unidad]=porU[c.unidad]||[]).push(c); });
+  tramos = [];
+  Object.entries(porU).forEach(([u,cs])=>{
+    cs.sort((a,b)=> a.km-b.km || (a.fecha||'').localeCompare(b.fecha||''));
+    for(let i=1;i<cs.length;i++){
+      const km = cs[i].km - cs[i-1].km;
+      if(km<=0 || km>MAX_TRAMO) continue;
+      tramos.push({ unidad:u, mes:(cs[i].fecha||'').slice(0,7), km, litros:Number(cs[i].litros)||0 });
+    }
+  });
+  const meses = [...new Set(tramos.map(t=>t.mes))].filter(Boolean).sort().reverse();
+  const hoy = new Date(); const esteMes = hoy.toISOString().slice(0,7);
+  document.getElementById('f-periodo').innerHTML =
+    '<option value="todo">Todo el historial</option>'+
+    '<option value="3m">Últimos 3 meses</option>'+
+    meses.map(m=>`<option value="${m}" ${m===esteMes?'':''}>${nombreMes(m)}</option>`).join('');
+  document.getElementById('f-periodo').value='3m';
+  const unidades = Object.keys(porU).sort();
+  document.getElementById('f-unidad').innerHTML='<option value="">Todas las unidades</option>'+unidades.map(u=>`<option>${u}</option>`).join('');
+  render();
+}
+
+function filtrar(){
+  const p = document.getElementById('f-periodo').value;
+  const u = document.getElementById('f-unidad').value;
+  let t = tramos;
+  if(p==='3m'){ const d=new Date(); d.setMonth(d.getMonth()-2); const desde=d.toISOString().slice(0,7); t=t.filter(x=>x.mes>=desde); }
+  else if(p!=='todo') t=t.filter(x=>x.mes===p);
+  if(u) t=t.filter(x=>x.unidad===u);
+  return t;
+}
+function agrupar(t, campo){
+  const g={};
+  t.forEach(x=>{ const k=x[campo]; g[k]=g[k]||{km:0,litros:0,n:0}; g[k].km+=x.km; g[k].litros+=x.litros; g[k].n++; });
+  return g;
+}
+
+function render(){
+  const t = filtrar();
+  const totKm = t.reduce((s,x)=>s+x.km,0), totL = t.reduce((s,x)=>s+x.litros,0);
+  const flota = totL ? totKm/totL : 0;
+  document.getElementById('m-kml').textContent = totL? fmt(flota,2) : '—';
+  document.getElementById('m-l100').textContent = totKm? fmt(totL/totKm*100,1) : '—';
+  document.getElementById('m-km').textContent = fmt(totKm);
+  document.getElementById('m-lts').textContent = fmt(totL);
+
+  const g = agrupar(t,'unidad');
+  const filas = Object.entries(g).map(([u,v])=>({u, ...v, kml: v.litros? v.km/v.litros : 0})).sort((a,b)=>b.kml-a.kml);
+  const max = Math.max(...filas.map(f=>f.kml), 0.01);
+  const estado = f => { if(!flota) return ['',''];
+    const d=(f.kml-flota)/flota;
+    return d < -0.15 ? ['b-bad','Revisar'] : d < -0.07 ? ['b-warn','Bajo'] : ['b-ok','Normal']; };
+  const color = c => c==='b-bad'?'#C00000':c==='b-warn'?'#BA7517':'#3B6D11';
+
+  if(!filas.length){
+    document.getElementById('lista').innerHTML='<p class="nota" style="text-align:center;padding:1rem">Sin datos para este período</p>';
+    document.getElementById('tabla').innerHTML='<tr><td class="nota" style="text-align:center;padding:1rem">Sin datos para este período</td></tr>';
+  } else {
+    document.getElementById('lista').innerHTML = filas.map(f=>{ const [c,txt]=estado(f); return `
+      <div class="fila">
+        <div class="fila-top"><span class="pat">${f.u}<span class="badge ${c}">${txt}</span></span><span class="kml">${fmt(f.kml,2)} km/l</span></div>
+        <div class="det">${fmt(f.km)} km · ${fmt(f.litros)} lts · ${fmt(f.litros/f.km*100,1)} l/100km</div>
+        <div class="barra"><div style="width:${f.kml/max*100}%;background:${color(c)}"></div></div>
+      </div>`; }).join('');
+    document.getElementById('tabla').innerHTML =
+      '<tr><th>Unidad</th><th>Km</th><th>Litros</th><th>Km/litro</th><th>L/100 km</th><th>Tramos</th><th style="width:28%"></th><th>Estado</th></tr>'+
+      filas.map(f=>{ const [c,txt]=estado(f); return `<tr>
+        <td><span class="pat">${f.u}</span></td><td>${fmt(f.km)}</td><td>${fmt(f.litros)}</td>
+        <td><strong>${fmt(f.kml,2)}</strong></td><td>${fmt(f.litros/f.km*100,1)}</td><td>${f.n}</td>
+        <td><div class="barra" style="margin:0"><div style="width:${f.kml/max*100}%;background:${color(c)}"></div></div></td>
+        <td><span class="badge ${c}" style="margin:0">${txt}</span></td></tr>`; }).join('');
+  }
+
+  // Evolución: últimos 6 meses por unidad
+  const u = document.getElementById('f-unidad').value;
+  const base = u ? tramos.filter(x=>x.unidad===u) : tramos;
+  const meses = [...new Set(base.map(x=>x.mes))].filter(Boolean).sort().slice(-6);
+  const unidades = u ? [u] : [...new Set(base.map(x=>x.unidad))].sort();
+  const cel = (un,m)=>{ const s=base.filter(x=>x.unidad===un && x.mes===m); const km=s.reduce((a,x)=>a+x.km,0), l=s.reduce((a,x)=>a+x.litros,0); return l? fmt(km/l,2) : '—'; };
+  document.getElementById('evol').innerHTML = meses.length ?
+    '<tr><th>Unidad</th>'+meses.map(m=>`<th>${nombreMes(m)}</th>`).join('')+'</tr>'+
+    unidades.map(un=>'<tr><td><span class="pat">'+un+'</span></td>'+meses.map(m=>`<td>${cel(un,m)}</td>`).join('')+'</tr>').join('')
+    : '<tr><td class="nota">Sin datos</td></tr>';
+}
+
+function exportar(){
+  const t = filtrar();
+  const g = agrupar(t,'unidad');
+  const per = document.getElementById('f-periodo').selectedOptions[0].text;
+  const filas = Object.entries(g).map(([u,v])=>[u, Math.round(v.km), Math.round(v.litros), +(v.km/v.litros).toFixed(2), +(v.litros/v.km*100).toFixed(1), v.n]);
+  const totKm=t.reduce((s,x)=>s+x.km,0), totL=t.reduce((s,x)=>s+x.litros,0);
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['RENDIMIENTO DE COMBUSTIBLE — '+per.toUpperCase()], [],
+    ['UNIDAD','KM','LITROS','KM/LITRO','L/100 KM','TRAMOS'], ...filas, [],
+    ['FLOTA', Math.round(totKm), Math.round(totL), totL?+(totKm/totL).toFixed(2):'', totKm?+(totL/totKm*100).toFixed(1):'', t.length]
+  ]);
+  ws['!cols']=[{wch:14},{wch:10},{wch:10},{wch:10},{wch:10},{wch:8}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Rendimiento');
+  XLSX.writeFile(wb, 'rendimiento_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+cargar();
+</script>
+</body>
+</html>

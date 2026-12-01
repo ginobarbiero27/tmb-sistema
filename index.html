@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TMB</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#231F20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TMB">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;overflow:hidden}
+  /* LOGIN */
+  .login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f5f5}
+  .login-card{background:white;border-radius:16px;padding:26px;width:100%;max-width:360px;box-shadow:0 4px 20px rgba(0,0,0,.1);text-align:center}
+  .logo{display:block;width:220px;max-width:80%;margin:4px auto 18px}
+  .login input{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:8px;font-size:15px;margin-top:8px;text-align:center;font-family:inherit}
+  .btn{width:100%;padding:13px;background:#231F20;color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-top:16px;font-family:inherit}
+  /* LAYOUT */
+  .sistema{display:none;height:100%}
+  .sistema.on{display:flex}
+  .topbar{background:#231F20;color:white;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;height:56px;gap:12px}
+  .marca{height:26px;display:block}
+  .tb-izq{display:flex;align-items:center;gap:14px;min-width:0}
+  .tb-sep{width:1px;height:26px;background:rgba(255,255,255,.25)}
+  .topbar .titulo{font-weight:600;font-size:16px}
+  .topbar .sub{font-size:11px;opacity:.75}
+  .user{background:rgba(255,255,255,.15);padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:none;color:white;font-family:inherit}
+  .menu{display:flex}
+  .menu button{border:none;background:transparent;cursor:pointer;font-family:inherit;color:#555}
+  .menu .ico{font-size:20px;line-height:1}
+  .contenido{position:relative}
+  .contenido iframe{position:absolute;inset:0;width:100%;height:100%;border:none;display:none;background:#f5f5f5}
+  .contenido iframe.activo{display:block}
+  .panel{position:absolute;inset:0;overflow:auto;padding:16px;display:none}
+  .panel.activo{display:block}
+  .card{background:white;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);max-width:640px}
+  .section-title{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+  .mod-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f0}
+  .mod-row:last-child{border-bottom:none}
+  .mod-row .ico{font-size:22px;width:30px;text-align:center}
+  .mod-row .info{flex:1}
+  .mod-row .nombre{font-weight:600;font-size:14px}
+  .mod-row .desc{font-size:12px;color:#888;margin-top:2px}
+  .switch{width:46px;height:26px;border-radius:13px;background:#ccc;position:relative;cursor:pointer;border:none;flex:none}
+  .switch::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;transition:.15s}
+  .switch.on{background:#2F86C9}.switch.on::after{left:23px}
+  .switch:disabled{opacity:.4;cursor:default}
+  .pronto{font-size:11px;background:#FAEEDA;color:#633806;padding:2px 8px;border-radius:20px;font-weight:600;margin-left:6px}
+
+  /* CELULAR: menu abajo */
+  @media (max-width: 899px){
+    .sistema{flex-direction:column}
+    .contenido{flex:1;order:2}
+    .menu{order:3}
+    .menu{height:62px;background:white;border-top:1px solid #e5e5e5;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom)}
+    .menu button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:500}
+    .menu button.activo{color:#2F86C9}
+    .menu button.activo span:last-child{font-weight:700}
+    .menu button.activo .ico{transform:scale(1.1)}
+    .menu .marca{display:none}
+  }
+  /* PC: menu al costado */
+  @media (min-width: 900px){
+    .sistema.on{display:grid;grid-template-columns:230px 1fr;grid-template-rows:56px 1fr}
+    .topbar{grid-column:1 / -1;padding:10px 22px}
+    .menu{grid-row:2;flex-direction:column;background:white;border-right:1px solid #e5e5e5;padding:12px 10px;gap:4px;overflow:auto}
+    .menu button{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:8px;font-size:14px;font-weight:500;text-align:left}
+    .menu button:hover{background:#F1F7FC;color:#231F20}
+    .menu button.activo{background:#EAF4FC;color:#1E6FAF;font-weight:600;box-shadow:inset 3px 0 0 #459CDB}
+    .menu .ico{font-size:18px;width:22px;text-align:center}
+    .menu .sep{flex:1}
+    .contenido{grid-row:2}
+  }
+</style>
+</head>
+<body>
+
+<div class="login" id="login">
+  <div class="login-card">
+    <img class="logo" src="logo.svg" alt="TMB Barbiero SRL">
+    <p style="font-size:13px;color:#888;margin-bottom:12px">Ingresá tu nombre para comenzar</p>
+    <input id="l-nombre" placeholder="Nombre">
+    <input id="l-apellido" placeholder="Apellido">
+    <button class="btn" onclick="ingresar()">Ingresar</button>
+  </div>
+</div>
+
+<div class="sistema" id="sistema">
+  <div class="topbar">
+    <div class="tb-izq"><img class="marca" src="marca-blanco.svg" alt="TMB"><div class="tb-sep"></div><div><div class="titulo" id="titulo">TMB</div><div class="sub" id="fecha"></div></div></div>
+    <button class="user" id="user" onclick="salir()" title="Cambiar usuario"></button>
+  </div>
+  <nav class="menu" id="menu"></nav>
+  <div class="contenido" id="contenido">
+    <div class="panel" id="panel-modulos">
+      <div class="card">
+        <p class="section-title">Módulos del sistema</p>
+        <p style="font-size:13px;color:#888;margin-bottom:6px">Elegí qué módulos querés ver en el menú. Todos comparten la misma base de datos.</p>
+        <div id="lista-modulos"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══ MÓDULOS ═══
+   Para sumar un módulo nuevo: agregar una línea acá y subir su archivo .html al repo. */
+const MODULOS = [
+  { id:'combustible', nombre:'Combustible', ico:'⛽', archivo:'combustible.html', desc:'Cargas, tanques, stock y consumo' },
+  { id:'taller',      nombre:'Taller',      ico:'🔧', archivo:'taller.html',      desc:'Órdenes de trabajo, cubiertas y alertas' },
+  { id:'repuestos',   nombre:'Repuestos',   ico:'📦', archivo:'repuestos.html',   desc:'Stock de repuestos y movimientos' },
+  { id:'viajes',      nombre:'Viajes',      ico:'🚛', archivo:'viajes.html',      desc:'Viajes de cerdos: km, tarifa, lavados y peajes (reemplaza la planilla)' },
+  { id:'rendimiento', nombre:'Rendimiento', ico:'📊', archivo:'rendimiento.html', desc:'Km por litro de cada camión (usa datos de Combustible)' },
+];
+const USER_KEYS = ['comb_user','taller_user','stock_user'];
+
+let activos = leerActivos();
+let actual = null;
+
+function leerActivos(){
+  try{ const g = JSON.parse(localStorage.getItem('sis_modulos')); if(Array.isArray(g)) return g; }catch(e){}
+  return MODULOS.filter(m=>m.archivo).map(m=>m.id);
+}
+function guardarActivos(){ try{ localStorage.setItem('sis_modulos', JSON.stringify(activos)); }catch(e){} }
+
+function ingresar(){
+  const n=document.getElementById('l-nombre').value.trim();
+  const a=document.getElementById('l-apellido').value.trim();
+  if(!n||!a){ alert('Ingresá nombre y apellido'); return; }
+  const u=n+' '+a;
+  localStorage.setItem('sis_user',u);
+  USER_KEYS.forEach(k=>localStorage.setItem(k,u));   // así cada módulo entra solo
+  iniciar(u);
+}
+function salir(){
+  if(!confirm('¿Cambiar usuario?')) return;
+  localStorage.removeItem('sis_user'); USER_KEYS.forEach(k=>localStorage.removeItem(k));
+  location.reload();
+}
+function iniciar(u){
+  USER_KEYS.forEach(k=>{ if(!localStorage.getItem(k)) localStorage.setItem(k,u); });
+  document.getElementById('login').style.display='none';
+  document.getElementById('sistema').classList.add('on');
+  document.getElementById('user').textContent=u.split(' ')[0];
+  document.getElementById('fecha').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+  armarMenu();
+  const ult=localStorage.getItem('sis_ultimo');
+  abrir(activos.includes(ult)?ult:(activos[0]||'modulos'));
+}
+
+function armarMenu(){
+  const menu=document.getElementById('menu');
+  const items=MODULOS.filter(m=>m.archivo && activos.includes(m.id));
+  menu.innerHTML = items.map(m=>
+    `<button data-id="${m.id}" onclick="abrir('${m.id}')"><span class="ico">${m.ico}</span><span>${m.nombre}</span></button>`
+  ).join('') + `<div class="sep"></div><button data-id="modulos" onclick="abrir('modulos')"><span class="ico">⚙️</span><span>Módulos</span></button>`;
+  marcarMenu();
+}
+function marcarMenu(){
+  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('activo', b.dataset.id===actual));
+}
+
+function abrir(id){
+  actual=id;
+  try{ localStorage.setItem('sis_ultimo',id); }catch(e){}
+  document.querySelectorAll('#contenido iframe, #contenido .panel').forEach(x=>x.classList.remove('activo'));
+  if(id==='modulos'){
+    document.getElementById('titulo').textContent='Módulos';
+    armarListaModulos();
+    document.getElementById('panel-modulos').classList.add('activo');
+  } else {
+    const m=MODULOS.find(x=>x.id===id);
+    document.getElementById('titulo').textContent=m.nombre;
+    let fr=document.getElementById('fr-'+id);
+    if(!fr){                                   // se carga una sola vez y queda abierto
+      fr=document.createElement('iframe');
+      fr.id='fr-'+id; fr.src=m.archivo;
+      document.getElementById('contenido').appendChild(fr);
+    }
+    fr.classList.add('activo');
+  }
+  marcarMenu();
+}
+
+function armarListaModulos(){
+  document.getElementById('lista-modulos').innerHTML = MODULOS.map(m=>`
+    <div class="mod-row">
+      <div class="ico">${m.ico}</div>
+      <div class="info"><div class="nombre">${m.nombre}${m.archivo?'':'<span class="pronto">En preparación</span>'}</div><div class="desc">${m.desc}</div></div>
+      <button class="switch ${activos.includes(m.id)?'on':''}" ${m.archivo?'':'disabled'} onclick="toggleModulo('${m.id}')" aria-label="Activar ${m.nombre}"></button>
+    </div>`).join('');
+}
+function toggleModulo(id){
+  activos = activos.includes(id) ? activos.filter(x=>x!==id) : [...activos,id];
+  activos = MODULOS.map(m=>m.id).filter(x=>activos.includes(x));   // mantener el orden
+  guardarActivos(); armarMenu(); armarListaModulos();
+}
+
+window.onload=()=>{
+  const u=localStorage.getItem('sis_user');
+  if(u) iniciar(u);
+};
+</script>
+</body>
+</html>
