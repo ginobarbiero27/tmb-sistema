@@ -76,6 +76,22 @@
     .menu .sep{flex:1}
     .contenido{grid-row:2}
   }
+  .err{color:#C00000;font-size:13px;margin-top:10px;min-height:18px}
+  .card h3{font-size:15px;margin-bottom:10px}
+  .u-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f0f0f0;flex-wrap:wrap}
+  .u-row:last-child{border-bottom:none}
+  .u-info{flex:1;min-width:160px}
+  .u-nom{font-weight:600;font-size:14px}
+  .u-det{font-size:12px;color:#888;margin-top:2px}
+  .chip{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;background:#f0f0f0;color:#555;margin-right:4px;display:inline-block;margin-top:3px}
+  .chip.admin{background:#231F20;color:white}.chip.chofer{background:#EAF4FC;color:#1E6FAF}.chip.off{background:#FCEBEB;color:#7A1A1A}
+  .mini{padding:5px 10px;border:1px solid #ccc;border-radius:6px;background:white;font-size:12px;cursor:pointer;font-family:inherit}
+  .f-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .f-grid label,.campo label{font-size:12px;color:#555;font-weight:500;display:block;margin:8px 0 3px}
+  .f-grid input,.f-grid select,.campo input{width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit}
+  .checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .checks label{display:flex;align-items:center;gap:5px;font-size:13px;border:1px solid #ddd;border-radius:8px;padding:6px 10px;cursor:pointer}
+  .btn-sm{padding:10px 16px;background:#231F20;color:white;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:12px}
 </style>
 </head>
 <body>
@@ -83,128 +99,287 @@
 <div class="login" id="login">
   <div class="login-card">
     <img class="logo" src="logo.svg" alt="TMB Barbiero SRL">
-    <p style="font-size:13px;color:#888;margin-bottom:12px">Ingresá tu nombre para comenzar</p>
-    <input id="l-nombre" placeholder="Nombre">
-    <input id="l-apellido" placeholder="Apellido">
-    <button class="btn" onclick="ingresar()">Ingresar</button>
+    <p style="font-size:13px;color:#888;margin-bottom:12px">Ingresá con tu usuario</p>
+    <input id="l-usuario" placeholder="Usuario" autocapitalize="none" autocomplete="username">
+    <input id="l-clave" type="password" placeholder="Contraseña" autocomplete="current-password" onkeydown="if(event.key==='Enter')ingresar()">
+    <button class="btn" id="btn-ingresar" onclick="ingresar()">Ingresar</button>
+    <div class="err" id="l-err"></div>
   </div>
 </div>
 
 <div class="sistema" id="sistema">
   <div class="topbar">
     <div class="tb-izq"><img class="marca" src="marca-blanco.svg" alt="TMB"><div class="tb-sep"></div><div><div class="titulo" id="titulo">TMB</div><div class="sub" id="fecha"></div></div></div>
-    <button class="user" id="user" onclick="salir()" title="Cambiar usuario"></button>
+    <button class="user" id="user" onclick="abrir('cuenta')" title="Mi cuenta"></button>
   </div>
   <nav class="menu" id="menu"></nav>
   <div class="contenido" id="contenido">
+
     <div class="panel" id="panel-modulos">
       <div class="card">
         <p class="section-title">Módulos del sistema</p>
-        <p style="font-size:13px;color:#888;margin-bottom:6px">Elegí qué módulos querés ver en el menú. Todos comparten la misma base de datos.</p>
+        <p style="font-size:13px;color:#888;margin-bottom:6px">Elegí qué módulos aparecen en tu menú. Todos comparten la misma base de datos.</p>
         <div id="lista-modulos"></div>
       </div>
     </div>
+
+    <div class="panel" id="panel-usuarios">
+      <div class="card">
+        <p class="section-title">Usuarios</p>
+        <div id="lista-usuarios"><p class="u-det">Cargando…</p></div>
+      </div>
+      <div class="card" id="form-usuario">
+        <h3 id="fu-titulo">Nuevo usuario</h3>
+        <div class="f-grid">
+          <div><label>Nombre y apellido</label><input id="fu-nombre" placeholder="Ej: Juan Pérez"></div>
+          <div><label>Usuario</label><input id="fu-usuario" placeholder="Ej: juanp" autocapitalize="none"></div>
+          <div><label id="fu-clave-lbl">Contraseña</label><input id="fu-clave" type="text" placeholder="Mínimo 6 caracteres"></div>
+          <div><label>Rol</label>
+            <select id="fu-rol" onchange="rolCambio()">
+              <option value="chofer">Chofer — solo cargar combustible</option>
+              <option value="personalizado">Personalizado — elijo los módulos</option>
+              <option value="admin">Administrador — ve y edita todo</option>
+            </select></div>
+        </div>
+        <div id="fu-mods-box" style="display:none">
+          <label style="font-size:12px;color:#555;font-weight:500;display:block;margin:10px 0 0">Módulos que puede usar</label>
+          <div class="checks" id="fu-mods"></div>
+        </div>
+        <div class="err" id="fu-err"></div>
+        <button class="btn-sm" id="fu-btn" onclick="guardarUsuario()">Crear usuario</button>
+        <button class="mini" id="fu-cancel" style="display:none;margin-left:8px" onclick="limpiarFormUsuario()">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-cuenta">
+      <div class="card">
+        <p class="section-title">Mi cuenta</p>
+        <p class="u-nom" id="c-nombre"></p>
+        <p class="u-det" id="c-det"></p>
+        <div class="campo" style="max-width:320px;margin-top:10px">
+          <label>Cambiar mi contraseña</label>
+          <input id="c-clave" type="password" placeholder="Nueva contraseña (mínimo 6)">
+        </div>
+        <div class="err" id="c-err"></div>
+        <button class="btn-sm" onclick="cambiarMiClave()">Guardar contraseña</button>
+        <button class="btn-sm" style="background:#C00000;margin-left:8px" onclick="salir()">Cerrar sesión</button>
+      </div>
+    </div>
+
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
+const DOMINIO = '@tmb.local';
+
 /* ═══ MÓDULOS ═══
    Para sumar un módulo nuevo: agregar una línea acá y subir su archivo .html al repo. */
 const MODULOS = [
   { id:'combustible', nombre:'Combustible', ico:'⛽', archivo:'combustible.html', desc:'Cargas, tanques, stock y consumo' },
   { id:'taller',      nombre:'Taller',      ico:'🔧', archivo:'taller.html',      desc:'Órdenes de trabajo, cubiertas y alertas' },
   { id:'repuestos',   nombre:'Repuestos',   ico:'📦', archivo:'repuestos.html',   desc:'Stock de repuestos y movimientos' },
-  { id:'viajes',      nombre:'Viajes',      ico:'🚛', archivo:'viajes.html',      desc:'Viajes de cerdos: km, tarifa, lavados y peajes (reemplaza la planilla)' },
+  { id:'viajes',      nombre:'Viajes',      ico:'🚛', archivo:'viajes.html',      desc:'Viajes de cerdos: km, tarifa, lavados y peajes' },
   { id:'rendimiento', nombre:'Rendimiento', ico:'📊', archivo:'rendimiento.html', desc:'Km por litro de cada camión (usa datos de Combustible)' },
 ];
-const USER_KEYS = ['comb_user','taller_user','stock_user'];
+const USER_KEYS = ['comb_user','taller_user','stock_user','sis_user'];
+const $ = id => document.getElementById(id);
 
-let activos = leerActivos();
+let perfil = null;       // {id, usuario, nombre, rol, modulos, activo}
+let ocultos = [];        // módulos que el usuario apagó de su menú
 let actual = null;
 
-function leerActivos(){
-  try{ const g = JSON.parse(localStorage.getItem('sis_modulos')); if(Array.isArray(g)) return g; }catch(e){}
-  return MODULOS.filter(m=>m.archivo).map(m=>m.id);
-}
-function guardarActivos(){ try{ localStorage.setItem('sis_modulos', JSON.stringify(activos)); }catch(e){} }
+const permitidos = () => perfil.rol==='admin' ? MODULOS.map(m=>m.id) : perfil.modulos;
 
-function ingresar(){
-  const n=document.getElementById('l-nombre').value.trim();
-  const a=document.getElementById('l-apellido').value.trim();
-  if(!n||!a){ alert('Ingresá nombre y apellido'); return; }
-  const u=n+' '+a;
-  localStorage.setItem('sis_user',u);
-  USER_KEYS.forEach(k=>localStorage.setItem(k,u));   // así cada módulo entra solo
-  iniciar(u);
+/* ── LOGIN ── */
+async function ingresar(){
+  const u=$('l-usuario').value.trim().toLowerCase(), c=$('l-clave').value;
+  $('l-err').textContent='';
+  if(!u||!c){ $('l-err').textContent='Ingresá usuario y contraseña.'; return; }
+  $('btn-ingresar').disabled=true; $('btn-ingresar').textContent='Ingresando…';
+  const { error } = await sb.auth.signInWithPassword({ email: u+DOMINIO, password: c });
+  $('btn-ingresar').disabled=false; $('btn-ingresar').textContent='Ingresar';
+  if(error){ $('l-err').textContent='Usuario o contraseña incorrectos.'; return; }
+  await iniciar();
 }
-function salir(){
-  if(!confirm('¿Cambiar usuario?')) return;
-  localStorage.removeItem('sis_user'); USER_KEYS.forEach(k=>localStorage.removeItem(k));
+
+async function iniciar(){
+  const { data:{ user } } = await sb.auth.getUser();
+  if(!user){ mostrarLogin(); return; }
+  const { data, error } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+  if(error || !data || !data.activo){
+    await sb.auth.signOut();
+    mostrarLogin(error ? 'No se pudo leer tu perfil.' : 'Tu usuario está desactivado. Hablá con el administrador.');
+    return;
+  }
+  perfil = data;
+  USER_KEYS.forEach(k=>localStorage.setItem(k, perfil.nombre));
+  localStorage.setItem('tmb_rol', perfil.rol);
+  try{ ocultos = JSON.parse(localStorage.getItem('tmb_ocultos_'+perfil.usuario)) || []; }catch(e){ ocultos=[]; }
+
+  $('login').style.display='none';
+  $('sistema').classList.add('on');
+  $('user').textContent = perfil.nombre.split(' ')[0];
+  $('fecha').textContent = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+  armarMenu();
+  const visibles = menuIds();
+  const ult = localStorage.getItem('sis_ultimo');
+  abrir(visibles.includes(ult) ? ult : (visibles[0] || 'cuenta'));
+}
+
+function mostrarLogin(msg){
+  $('sistema').classList.remove('on');
+  $('login').style.display='flex';
+  $('l-err').textContent = msg || '';
+}
+
+async function salir(){
+  if(!confirm('¿Cerrar sesión?')) return;
+  await sb.auth.signOut();
+  USER_KEYS.concat(['tmb_rol','sis_ultimo']).forEach(k=>localStorage.removeItem(k));
   location.reload();
 }
-function iniciar(u){
-  USER_KEYS.forEach(k=>{ if(!localStorage.getItem(k)) localStorage.setItem(k,u); });
-  document.getElementById('login').style.display='none';
-  document.getElementById('sistema').classList.add('on');
-  document.getElementById('user').textContent=u.split(' ')[0];
-  document.getElementById('fecha').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
-  armarMenu();
-  const ult=localStorage.getItem('sis_ultimo');
-  abrir(activos.includes(ult)?ult:(activos[0]||'modulos'));
-}
+
+/* ── MENÚ ── */
+function menuIds(){ return MODULOS.filter(m=>permitidos().includes(m.id) && !ocultos.includes(m.id)).map(m=>m.id); }
 
 function armarMenu(){
-  const menu=document.getElementById('menu');
-  const items=MODULOS.filter(m=>m.archivo && activos.includes(m.id));
-  menu.innerHTML = items.map(m=>
+  const items = MODULOS.filter(m=>menuIds().includes(m.id));
+  let extra = '<div class="sep"></div>';
+  if(perfil.rol==='admin') extra += `<button data-id="usuarios" onclick="abrir('usuarios')"><span class="ico">👥</span><span>Usuarios</span></button>`;
+  if(perfil.rol!=='chofer') extra += `<button data-id="modulos" onclick="abrir('modulos')"><span class="ico">⚙️</span><span>Módulos</span></button>`;
+  $('menu').innerHTML = items.map(m=>
     `<button data-id="${m.id}" onclick="abrir('${m.id}')"><span class="ico">${m.ico}</span><span>${m.nombre}</span></button>`
-  ).join('') + `<div class="sep"></div><button data-id="modulos" onclick="abrir('modulos')"><span class="ico">⚙️</span><span>Módulos</span></button>`;
+  ).join('') + extra;
+  // un chofer con un solo módulo no necesita menú
+  $('menu').style.display = (perfil.rol==='chofer' && items.length<=1) ? 'none' : '';
   marcarMenu();
 }
-function marcarMenu(){
-  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('activo', b.dataset.id===actual));
-}
+function marcarMenu(){ document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('activo', b.dataset.id===actual)); }
 
+const PANELES = { modulos:'Módulos', usuarios:'Usuarios', cuenta:'Mi cuenta' };
 function abrir(id){
+  if(!PANELES[id] && !permitidos().includes(id)) return;
+  if(id==='usuarios' && perfil.rol!=='admin') return;
   actual=id;
-  try{ localStorage.setItem('sis_ultimo',id); }catch(e){}
+  if(!PANELES[id]) try{ localStorage.setItem('sis_ultimo',id); }catch(e){}
   document.querySelectorAll('#contenido iframe, #contenido .panel').forEach(x=>x.classList.remove('activo'));
-  if(id==='modulos'){
-    document.getElementById('titulo').textContent='Módulos';
-    armarListaModulos();
-    document.getElementById('panel-modulos').classList.add('activo');
+  if(PANELES[id]){
+    $('titulo').textContent = PANELES[id];
+    if(id==='modulos') armarListaModulos();
+    if(id==='usuarios') cargarUsuarios();
+    if(id==='cuenta'){ $('c-nombre').textContent=perfil.nombre; $('c-det').textContent='Usuario: '+perfil.usuario+' · Rol: '+nombreRol(perfil.rol); }
+    $('panel-'+id).classList.add('activo');
   } else {
     const m=MODULOS.find(x=>x.id===id);
-    document.getElementById('titulo').textContent=m.nombre;
-    let fr=document.getElementById('fr-'+id);
-    if(!fr){                                   // se carga una sola vez y queda abierto
-      fr=document.createElement('iframe');
-      fr.id='fr-'+id; fr.src=m.archivo;
-      document.getElementById('contenido').appendChild(fr);
-    }
+    $('titulo').textContent=m.nombre;
+    let fr=$('fr-'+id);
+    if(!fr){ fr=document.createElement('iframe'); fr.id='fr-'+id; fr.src=m.archivo; $('contenido').appendChild(fr); }
     fr.classList.add('activo');
   }
   marcarMenu();
 }
 
 function armarListaModulos(){
-  document.getElementById('lista-modulos').innerHTML = MODULOS.map(m=>`
+  $('lista-modulos').innerHTML = MODULOS.filter(m=>permitidos().includes(m.id)).map(m=>`
     <div class="mod-row">
       <div class="ico">${m.ico}</div>
-      <div class="info"><div class="nombre">${m.nombre}${m.archivo?'':'<span class="pronto">En preparación</span>'}</div><div class="desc">${m.desc}</div></div>
-      <button class="switch ${activos.includes(m.id)?'on':''}" ${m.archivo?'':'disabled'} onclick="toggleModulo('${m.id}')" aria-label="Activar ${m.nombre}"></button>
+      <div class="info"><div class="nombre">${m.nombre}</div><div class="desc">${m.desc}</div></div>
+      <button class="switch ${ocultos.includes(m.id)?'':'on'}" onclick="toggleModulo('${m.id}')" aria-label="Mostrar ${m.nombre}"></button>
     </div>`).join('');
 }
 function toggleModulo(id){
-  activos = activos.includes(id) ? activos.filter(x=>x!==id) : [...activos,id];
-  activos = MODULOS.map(m=>m.id).filter(x=>activos.includes(x));   // mantener el orden
-  guardarActivos(); armarMenu(); armarListaModulos();
+  ocultos = ocultos.includes(id) ? ocultos.filter(x=>x!==id) : [...ocultos,id];
+  try{ localStorage.setItem('tmb_ocultos_'+perfil.usuario, JSON.stringify(ocultos)); }catch(e){}
+  armarMenu(); armarListaModulos();
 }
 
-window.onload=()=>{
-  const u=localStorage.getItem('sis_user');
-  if(u) iniciar(u);
-};
+/* ── USUARIOS (solo admin) ── */
+let usuarios = [], editandoU = null;
+const nombreRol = r => r==='admin'?'Administrador':r==='chofer'?'Chofer':'Personalizado';
+
+async function cargarUsuarios(){
+  const { data, error } = await sb.from('perfiles').select('*').order('nombre');
+  if(error){ $('lista-usuarios').innerHTML='<p class="err">'+error.message+'</p>'; return; }
+  usuarios = data;
+  $('lista-usuarios').innerHTML = usuarios.map(u=>`
+    <div class="u-row">
+      <div class="u-info">
+        <div class="u-nom">${u.nombre} <span class="u-det">(${u.usuario})</span></div>
+        <span class="chip ${u.rol}">${nombreRol(u.rol)}</span>
+        ${u.rol==='admin'?'':u.modulos.map(m=>`<span class="chip">${(MODULOS.find(x=>x.id===m)||{nombre:m}).nombre}</span>`).join('')}
+        ${u.activo?'':'<span class="chip off">Desactivado</span>'}
+      </div>
+      <button class="mini" onclick="editarUsuario('${u.id}')">Editar</button>
+      ${u.id===perfil.id?'':`<button class="mini" onclick="toggleActivo('${u.id}')">${u.activo?'Desactivar':'Activar'}</button>`}
+    </div>`).join('') || '<p class="u-det">Sin usuarios</p>';
+  if(!$('fu-mods').innerHTML) $('fu-mods').innerHTML = MODULOS.map(m=>`<label><input type="checkbox" value="${m.id}"> ${m.ico} ${m.nombre}</label>`).join('');
+}
+function rolCambio(){ $('fu-mods-box').style.display = $('fu-rol').value==='personalizado' ? 'block' : 'none'; }
+function modsElegidos(){
+  const r=$('fu-rol').value;
+  if(r==='admin') return [];
+  if(r==='chofer') return ['combustible'];
+  return [...document.querySelectorAll('#fu-mods input:checked')].map(i=>i.value);
+}
+function limpiarFormUsuario(){
+  editandoU=null;
+  ['fu-nombre','fu-usuario','fu-clave'].forEach(id=>$(id).value='');
+  $('fu-usuario').disabled=false; $('fu-rol').value='chofer'; rolCambio();
+  document.querySelectorAll('#fu-mods input').forEach(i=>i.checked=false);
+  $('fu-titulo').textContent='Nuevo usuario'; $('fu-btn').textContent='Crear usuario'; $('fu-cancel').style.display='none';
+  $('fu-clave-lbl').textContent='Contraseña'; $('fu-clave').placeholder='Mínimo 6 caracteres'; $('fu-err').textContent='';
+}
+function editarUsuario(id){
+  const u=usuarios.find(x=>x.id===id); if(!u) return;
+  editandoU=id;
+  $('fu-nombre').value=u.nombre; $('fu-usuario').value=u.usuario; $('fu-usuario').disabled=true; $('fu-clave').value='';
+  $('fu-rol').value=u.rol; rolCambio();
+  document.querySelectorAll('#fu-mods input').forEach(i=>i.checked=u.modulos.includes(i.value));
+  $('fu-titulo').textContent='Editar: '+u.nombre; $('fu-btn').textContent='Guardar cambios'; $('fu-cancel').style.display='inline-block';
+  $('fu-clave-lbl').textContent='Nueva contraseña'; $('fu-clave').placeholder='Dejar vacío para no cambiarla'; $('fu-err').textContent='';
+  $('form-usuario').scrollIntoView({behavior:'smooth'});
+}
+async function guardarUsuario(){
+  const nombre=$('fu-nombre').value.trim(), usuario=$('fu-usuario').value.trim().toLowerCase(), clave=$('fu-clave').value, rol=$('fu-rol').value, mods=modsElegidos();
+  $('fu-err').textContent='';
+  if(!nombre){ $('fu-err').textContent='Poné el nombre.'; return; }
+  if(rol==='personalizado' && !mods.length){ $('fu-err').textContent='Elegí al menos un módulo.'; return; }
+  if(editandoU){
+    if(editandoU===perfil.id && rol!=='admin'){ $('fu-err').textContent='No podés sacarte a vos mismo el rol de administrador.'; return; }
+    const { error } = await sb.from('perfiles').update({ nombre, rol, modulos:mods }).eq('id', editandoU);
+    if(error){ $('fu-err').textContent=error.message; return; }
+    if(clave){
+      const r = await sb.rpc('admin_cambiar_clave', { p_id:editandoU, p_clave:clave });
+      if(r.error){ $('fu-err').textContent=r.error.message; return; }
+    }
+  } else {
+    if(!usuario||!clave){ $('fu-err').textContent='Completá usuario y contraseña.'; return; }
+    const { error } = await sb.rpc('admin_crear_usuario', { p_usuario:usuario, p_clave:clave, p_nombre:nombre, p_rol:rol, p_modulos:mods });
+    if(error){ $('fu-err').textContent=error.message; return; }
+    alert('Usuario creado.\n\nUsuario: '+usuario+'\nContraseña: '+clave+'\n\nPasáselo a '+nombre+'.');
+  }
+  limpiarFormUsuario(); cargarUsuarios();
+}
+async function toggleActivo(id){
+  const u=usuarios.find(x=>x.id===id); if(!u) return;
+  if(!confirm((u.activo?'¿Desactivar':'¿Activar')+' a '+u.nombre+'?')) return;
+  const { error } = await sb.from('perfiles').update({ activo:!u.activo }).eq('id', id);
+  if(error){ alert(error.message); return; }
+  cargarUsuarios();
+}
+
+/* ── MI CUENTA ── */
+async function cambiarMiClave(){
+  const c=$('c-clave').value; $('c-err').textContent='';
+  if(c.length<6){ $('c-err').textContent='Mínimo 6 caracteres.'; return; }
+  const { error } = await sb.rpc('admin_cambiar_clave', { p_id:perfil.id, p_clave:c });
+  if(error){ $('c-err').textContent=error.message; return; }
+  $('c-clave').value=''; alert('Contraseña cambiada.');
+}
+
+window.onload = () => { iniciar(); };
 </script>
 </body>
 </html>

@@ -1317,8 +1317,15 @@ function guardarWA(){
 <!-- MODO SISTEMA: cuando se abre dentro del Sistema Barbiero se oculta el encabezado propio -->
 <style>
   html.embebido .header{display:none!important}
+  html.rol-chofer .tabs{display:none!important}
   html.embebido body{background:#f5f5f5}
 </style>
-<script>if(window.self!==window.top){document.documentElement.classList.add('embebido');}</script>
+<script>
+if(window.self===window.top){ location.replace('index.html'); }   /* solo se abre desde TMB */
+document.documentElement.classList.add('embebido');
+if(localStorage.getItem('tmb_rol')==='chofer'){
+  document.documentElement.classList.add('rol-chofer');
+}
+</script>
 </body>
 </html>
