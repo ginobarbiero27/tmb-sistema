@@ -125,6 +125,8 @@
       <div class="filtros">
         <select id="f-mes" onchange="renderMes()"></select>
         <select id="f-tractor" onchange="renderMes()"><option value="">Todos los tractores</option></select>
+        <select id="f-semi" onchange="renderMes()"><option value="">Todos los semis</option></select>
+        <select id="f-destino" onchange="renderMes()"><option value="">Todos los destinos</option></select>
         <button class="btn-green" onclick="exportarMes()">📥 Excel</button>
       </div>
     </div>
@@ -282,8 +284,18 @@ function iniciarSelects(){
   $('v-semi').innerHTML = '<option value="">— Semi —</option>' + SEMIS.map(x=>`<option>${x}</option>`).join('');
   $('v-destino').innerHTML = '<option value="">— Destino —</option>' + destinos.filter(x=>x.activo!==false).map(x=>`<option>${x.nombre}</option>`).join('');
   $('f-tractor').innerHTML = '<option value="">Todos los tractores</option>' + TRACTORES.map(x=>`<option>${x}</option>`).join('');
+  const fs=$('f-semi').value, fd=$('f-destino').value;
+  const semis=[...new Set([...SEMIS, ...viajes.map(v=>v.semi).filter(Boolean)])];
+  $('f-semi').innerHTML = '<option value="">Todos los semis</option>' + semis.map(x=>`<option>${x}</option>`).join('');
+  const dests=[...new Set([...destinos.map(d=>d.nombre), ...viajes.map(v=>v.destino)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  $('f-destino').innerHTML = '<option value="">Todos los destinos</option>' + dests.map(x=>`<option>${x}</option>`).join('');
+  $('f-semi').value=fs; $('f-destino').value=fd;
   const meses = [...new Set([hoyISO().slice(0,7), ...viajes.map(v=>v.fecha.slice(0,7))])].sort().reverse();
-  $('f-mes').innerHTML = meses.map(m=>{ const [y,mo]=m.split('-'); return `<option value="${m}">${MESES[mo-1]} ${y}</option>`; }).join('');
+  const fm=$('f-mes').value;
+  const aniosM=[...new Set(meses.map(m=>m.slice(0,4)))];
+  $('f-mes').innerHTML = meses.map(m=>{ const [y,mo]=m.split('-'); return `<option value="${m}">${MESES[mo-1]} ${y}</option>`; }).join('') +
+    aniosM.map(a=>`<option value="${a}">Todo ${a}</option>`).join('') + '<option value="todos">Todos los viajes</option>';
+  if(fm) $('f-mes').value=fm;
   const anios = [...new Set([hoyISO().slice(0,4), ...viajes.map(v=>v.fecha.slice(0,4))])].sort().reverse();
   $('f-anio').innerHTML = anios.map(a=>`<option>${a}</option>`).join('');
   iniciarSelectGasoil();
@@ -386,8 +398,8 @@ function renderUltimos(){
 }
 
 function viajesMes(){
-  const m=$('f-mes').value, t=$('f-tractor').value;
-  return viajes.filter(v=>v.fecha.startsWith(m) && (!t||v.tractor===t)).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.id-b.id);
+  const m=$('f-mes').value, t=$('f-tractor').value, se=$('f-semi').value, d=$('f-destino').value;
+  return viajes.filter(v=>(m==='todos'||v.fecha.startsWith(m)) && (!t||v.tractor===t) && (!se||v.semi===se) && (!d||v.destino===d)).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.id-b.id);
 }
 function totales(vs){
   const s = k => vs.reduce((a,v)=>a+num(v[k]),0);
@@ -643,9 +655,11 @@ async function guardarPrecio(){
 }
 
 function exportarMes(){
-  const vs = viajesMes(), T = totales(vs), m=$('f-mes').value, [y,mo]=m.split('-');
+  const vs = viajesMes(), T = totales(vs), m=$('f-mes').value;
+  const filtros=[$('f-tractor').value,$('f-semi').value,$('f-destino').value].filter(Boolean).join(' · ');
+  const titulo=$('f-mes').selectedOptions[0].text.toUpperCase()+(filtros?' — '+filtros:'');
   const aoa = [
-    ['VIAJES CERDOS — '+MESES[mo-1].toUpperCase()+' '+y+' — ESTANCIA LA PELADA'], [],
+    ['VIAJES CERDOS — '+titulo+' — ESTANCIA LA PELADA'], [],
     ['FECHA','TRACTOR','SEMI','DESTINO','LAVADOS','KM CARG.','KM VACÍOS','KM TOTAL','TARIFA','ARRANQUE','INGRESO','PEAJES','KM/LITRO','LITROS GO','COSTO GO','OBS.'],
     ...vs.map(v=>{ const g=goViaje[v.id]; return [v.fecha.split('-').reverse().join('/'), v.tractor, v.semi||'', v.destino, num(v.lavado)||'', num(v.km_cargados), num(v.km_vacios), num(v.km_cargados)+num(v.km_vacios), num(v.tarifa_km), num(v.arranque), num(v.ingreso), num(v.peaje)||'',
       g?+g.kml.toFixed(2):'', g?Math.round(g.litros):'', g&&g.costo?Math.round(g.costo):'', (v.obs||'')+(g&&g.estimado?' (GO estimado)':'')]; }),
@@ -656,8 +670,8 @@ function exportarMes(){
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols']=[{wch:11},{wch:10},{wch:10},{wch:22},{wch:11},{wch:9},{wch:10},{wch:9},{wch:9},{wch:10},{wch:13},{wch:10},{wch:16}];
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, MESES[mo-1]);
-  XLSX.writeFile(wb, 'viajes_'+m+'.xlsx');
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Viajes');
+  XLSX.writeFile(wb, 'viajes_'+m+(filtros?'_'+filtros.replace(/[^A-Za-z0-9]+/g,'_'):'')+'.xlsx');
 }
 function exportarAnual(){
   const anio=$('f-anio').value, dato=$('f-dato').selectedOptions[0].text;
