@@ -279,6 +279,10 @@
         <input type="text" id="rep-remito" placeholder="Ej: R-0001-00012345">
         <label>Proveedor</label>
         <input type="text" id="rep-proveedor" placeholder="Ej: YPF, Shell...">
+        <div class="solo-admin">
+          <label>Precio por litro ($) <span style="font-size:11px;color:#888;font-weight:400">— solo lo ven los administradores</span></label>
+          <input type="number" id="rep-precio" placeholder="Ej: 1450" inputmode="decimal">
+        </div>
         <label>Fecha</label>
         <input type="date" id="rep-fecha">
         <label>Hora de reposicion <span style="font-size:11px;color:#375623;font-weight:400">(se carga automatica, podés modificarla)</span></label>
@@ -393,6 +397,10 @@
     <input type="text" id="modal-rep-remito" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:8px">
     <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Proveedor</label>
     <input type="text" id="modal-rep-proveedor" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:16px">
+    <div class="solo-admin">
+      <label style="font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500">Precio por litro ($)</label>
+      <input type="number" id="modal-rep-precio" inputmode="decimal" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:16px">
+    </div>
     <div style="display:flex;gap:8px">
       <button onclick="cerrarModalRep()" style="flex:1;padding:10px;background:white;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit">Cancelar</button>
       <button onclick="guardarEdicionRep()" style="flex:1;padding:10px;background:#1E6FAF;color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">Guardar</button>
@@ -423,6 +431,26 @@ function showLoading(v){ document.getElementById('loading').style.display = v ? 
 
 let repEditando = null;
 
+/* ── PRECIO DEL GAS OIL POR REMITO (solo administradores; se guarda aparte en precios_gasoil) ── */
+const esAdmin = () => localStorage.getItem('tmb_rol')==='admin';
+let preciosRep = {};
+async function cargarPreciosRep(){
+  preciosRep = {};
+  if(!esAdmin()) return;
+  const { data } = await sb.from('precios_gasoil').select('reposicion_id,comun,premium').not('reposicion_id','is',null);
+  (data||[]).forEach(p=>{ preciosRep[p.reposicion_id] = p.comun ?? p.premium; });
+}
+async function guardarPrecioRep(repId, tipo, fecha, precio){
+  if(!esAdmin() || repId==null) return;
+  await sb.from('precios_gasoil').delete().eq('reposicion_id', String(repId));
+  if(precio>0){
+    const fila = { desde:fecha, reposicion_id:String(repId), comun:null, premium:null };
+    fila[tipo==='premium'?'premium':'comun'] = precio;
+    const { error } = await sb.from('precios_gasoil').insert([fila]);
+    if(error) alert('La reposición se guardó, pero el precio no: '+error.message);
+  }
+}
+
 function editarReposicion(r){
   repEditando = r;
   document.getElementById('modal-rep-tipo').value = r.tipo||'comun';
@@ -431,6 +459,7 @@ function editarReposicion(r){
   document.getElementById('modal-rep-hora').value = r.hora||'';
   document.getElementById('modal-rep-remito').value = r.remito||'';
   document.getElementById('modal-rep-proveedor').value = r.proveedor||'';
+  document.getElementById('modal-rep-precio').value = preciosRep[r.id]||'';
   document.getElementById('modal-rep').style.display='flex';
 }
 
@@ -452,6 +481,8 @@ async function guardarEdicionRep(){
     remito: document.getElementById('modal-rep-remito').value.trim(),
     proveedor: document.getElementById('modal-rep-proveedor').value.trim(),
   }).eq('id', repEditando.id);
+  if(!error && repEditando.remito!=='AJUSTE')
+    await guardarPrecioRep(repEditando.id, document.getElementById('modal-rep-tipo').value, document.getElementById('modal-rep-fecha').value, parseFloat(document.getElementById('modal-rep-precio').value)||0);
   showLoading(false);
   if(error){alert('Error: '+error.message);return;}
   cerrarModalRep();
@@ -463,6 +494,7 @@ async function eliminarReposicion(id){
   if(!confirm('Seguro que queres eliminar esta reposicion?')) return;
   showLoading(true);
   const {error}=await sb.from('reposiciones').delete().eq('id',id);
+  if(!error && esAdmin()) await sb.from('precios_gasoil').delete().eq('reposicion_id', String(id));
   showLoading(false);
   if(error){alert('Error: '+error.message);return;}
   loadTanques();
@@ -1041,6 +1073,7 @@ async function loadConsumo(){
 // ── TANQUES ──
 let verTodasRepos = false;
 async function loadTanques(){
+  await cargarPreciosRep();
   const { data: cargas }=await sb.from('cargas').select('tipo,litros');
   const { data: repos }=await sb.from('reposiciones').select('*').order('fecha',{ascending:false});
   if(!cargas||!repos) return;
@@ -1070,7 +1103,7 @@ async function loadTanques(){
     <div class="row-item" style="flex-direction:column;align-items:stretch">
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
         <div><span style="font-weight:600;${r.remito==='AJUSTE'?'color:#C55A11':''}">${r.remito==='AJUSTE'?'⚙️ Ajuste de stock':'Remito '+r.remito}</span><br>
-          <span style="font-size:12px;color:#888">${r.fecha}${r.hora?' '+r.hora+' hs':''}${r.proveedor?' | '+r.proveedor:''}</span></div>
+          <span style="font-size:12px;color:#888">${r.fecha}${r.hora?' '+r.hora+' hs':''}${r.proveedor?' | '+r.proveedor:''}${preciosRep[r.id]?' | <strong style="color:#375623">$'+Number(preciosRep[r.id]).toLocaleString('es-AR',{maximumFractionDigits:2})+'/l</strong>':''}</span></div>
         <div style="text-align:right">
           <span style="font-weight:600;${r.litros<0?'color:#C00000':''}">${r.remito==='AJUSTE'&&r.litros>0?'+':''}${Math.round(r.litros).toLocaleString('es-AR')} lts</span><br>
           <span class="badge ${r.tipo==='premium'?'badge-green':'badge-blue'}">${r.tipo==='premium'?'Premium':'Común'}</span>
@@ -1262,9 +1295,12 @@ async function guardarReposicion(){
   if(!litros||litros<=0){ alert('Ingresá los litros.'); return; }
   if(!remito){ alert('Ingresá el nro de remito.'); return; }
   showLoading(true);
-  const { error }=await sb.from('reposiciones').insert([{tipo:repTipo,litros,remito,proveedor,fecha,hora}]);
+  const precio=parseFloat(document.getElementById('rep-precio').value)||0;
+  const { data:nueva, error }=await sb.from('reposiciones').insert([{tipo:repTipo,litros,remito,proveedor,fecha,hora}]).select('id').single();
+  if(!error && precio>0) await guardarPrecioRep(nueva.id, repTipo, fecha, precio);
   showLoading(false);
   if(error){ alert('Error: '+error.message); return; }
+  document.getElementById('rep-precio').value='';
   document.getElementById('rep-litros').value='';
   document.getElementById('rep-remito').value='';
   document.getElementById('rep-proveedor').value='';
@@ -1317,7 +1353,10 @@ function guardarWA(){
 <!-- MODO SISTEMA: cuando se abre dentro del Sistema Barbiero se oculta el encabezado propio -->
 <style>
   html.embebido .header{display:none!important}
+  @media (min-width:900px){ html.embebido .app > .tabs{grid-row:1 / span 30} }
   html.rol-chofer .tabs{display:none!important}
+  .solo-admin{display:none}
+  html.rol-admin .solo-admin{display:block}
   html.embebido body{background:#f5f5f5}
 </style>
 <script>
@@ -1326,6 +1365,7 @@ document.documentElement.classList.add('embebido');
 if(localStorage.getItem('tmb_rol')==='chofer'){
   document.documentElement.classList.add('rol-chofer');
 }
+if(localStorage.getItem('tmb_rol')==='admin') document.documentElement.classList.add('rol-admin');
 </script>
 </body>
 </html>
