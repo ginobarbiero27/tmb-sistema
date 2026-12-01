@@ -182,6 +182,7 @@ const MODULOS = [
   { id:'repuestos',   nombre:'Repuestos',   ico:'📦', archivo:'repuestos.html',   desc:'Stock de repuestos y movimientos' },
   { id:'viajes',      nombre:'Viajes',      ico:'🚛', archivo:'viajes.html',      desc:'Viajes de cerdos: km, tarifa, lavados y peajes' },
   { id:'rendimiento', nombre:'Rendimiento', ico:'📊', archivo:'rendimiento.html', desc:'Km por litro de cada camión (usa datos de Combustible)' },
+  { id:'costos',      nombre:'Costos',      ico:'💰', archivo:'costos.html',      desc:'Costo y resultado por equipo y mes (solo administradores)', soloAdmin:true },
 ];
 const USER_KEYS = ['comb_user','taller_user','stock_user','sis_user'];
 const $ = id => document.getElementById(id);
@@ -314,7 +315,7 @@ async function cargarUsuarios(){
       <button class="mini" onclick="editarUsuario('${u.id}')">Editar</button>
       ${u.id===perfil.id?'':`<button class="mini" onclick="toggleActivo('${u.id}')">${u.activo?'Desactivar':'Activar'}</button>`}
     </div>`).join('') || '<p class="u-det">Sin usuarios</p>';
-  if(!$('fu-mods').innerHTML) $('fu-mods').innerHTML = MODULOS.map(m=>`<label><input type="checkbox" value="${m.id}"> ${m.ico} ${m.nombre}</label>`).join('');
+  if(!$('fu-mods').innerHTML) $('fu-mods').innerHTML = MODULOS.filter(m=>!m.soloAdmin).map(m=>`<label><input type="checkbox" value="${m.id}"> ${m.ico} ${m.nombre}</label>`).join('');
 }
 function rolCambio(){ $('fu-mods-box').style.display = $('fu-rol').value==='personalizado' ? 'block' : 'none'; }
 function modsElegidos(){

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Costos</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a}
+  .app{max-width:480px;margin:0 auto;padding:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;background:white;padding:6px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto}
+  .tab{flex:1;padding:8px 6px;border:none;background:transparent;border-radius:8px;font-size:12px;font-weight:500;color:#666;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .tab.active{background:#1E6FAF;color:white}
+  .screen{display:none}.screen.active{display:block}
+  .card{background:white;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .section-title{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+  label{font-size:12px;color:#555;display:block;margin:10px 0 4px;font-weight:500}
+  select,input{width:100%;padding:9px 11px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;background:white;color:#1a1a1a}
+  select:focus,input:focus{outline:none;border-color:#1E6FAF}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filtros select{flex:1;min-width:140px}
+  .fila2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn-primary{width:100%;padding:12px;background:#1E6FAF;color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:12px;font-family:inherit}
+  .btn-green{padding:9px 14px;background:#375623;color:white;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
+  .btn-sec{padding:7px 12px;background:white;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit}
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .metric{background:white;border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .metric-label{font-size:11px;color:#888;margin-bottom:4px;font-weight:500}
+  .metric-value{font-size:20px;font-weight:700;color:#1E6FAF}
+  .metric-sub{font-size:11px;color:#999;margin-top:2px}
+  .pos{color:#375623!important}.neg{color:#C00000!important}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;color:#666;font-weight:600;padding:8px 6px;border-bottom:2px solid #eee;text-transform:uppercase;text-align:right;white-space:nowrap}
+  td{padding:7px 6px;border-bottom:1px solid #f3f3f3;text-align:right;white-space:nowrap}
+  th.l,td.l{text-align:left}
+  td.l{white-space:normal}
+  tr.grupo td{text-align:left!important;background:#EBF2FA;color:#1E6FAF;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  tr.sub td{font-weight:700;background:#fafafa}
+  tr.total td{font-weight:700;border-top:2px solid #ddd;font-size:14px}
+  tr.util td{font-weight:700;font-size:15px;background:#EAF3DE;color:#27500A}
+  tr.util.mal td{background:#FCEBEB;color:#7A1A1A}
+  .nota{font-size:12px;color:#888;line-height:1.5}
+  .tag{font-size:10px;padding:1px 6px;border-radius:10px;background:#f0f0f0;color:#666;margin-left:4px;font-weight:600;white-space:nowrap}
+  .tag.auto{background:#EAF4FC;color:#1E6FAF}
+  .tag.rev{background:#FAEEDA;color:#633806}
+  .scroll{overflow-x:auto}
+  #r-tabla{min-width:640px}
+  #r-tabla td.l:first-child{min-width:170px}
+  #c-tabla,#e-tabla{min-width:700px}
+  .lista-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f3f3f3;font-size:13px}
+  .lista-row:last-child{border-bottom:none}
+  .b-del{border:1px solid #C00000;background:#FCEBEB;color:#C00000;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+  .b-edit{border:1px solid #2E75B6;background:#EBF2FA;color:#1E6FAF;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+  .aviso{background:#FAEEDA;border:1px solid #BA7517;color:#633806;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:10px;line-height:1.5}
+  .bar{height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden;min-width:80px}
+  .bar div{height:100%;border-radius:4px}
+  @media (min-width:900px){
+    .app{max-width:1200px;padding:20px}
+    .tabs{max-width:760px}
+    .tab{font-size:13px}
+    .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #screen-fijos.active,#screen-gastos.active{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start}
+    #screen-fijos .card,#screen-gastos .card{margin-bottom:0}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" onclick="ver('resultado',this)">📄 Resultado</button>
+    <button class="tab" onclick="ver('comparar',this)">📊 Comparar</button>
+    <button class="tab" onclick="ver('evolucion',this)">📈 Evolución</button>
+    <button class="tab" onclick="ver('gastos',this)">🧾 Gastos del mes</button>
+    <button class="tab" onclick="ver('fijos',this)">⚙️ Costos fijos</button>
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="screen-resultado" class="screen active">
+    <div class="card"><div class="filtros">
+      <select id="r-equipo" onchange="renderResultado()"></select>
+      <select id="r-mes" onchange="renderResultado()"></select>
+      <button class="btn-green" onclick="exportarResultado()">📥 Excel</button>
+    </div></div>
+    <div id="r-avisos"></div>
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">Ingreso</div><div class="metric-value" id="r-ing">—</div><div class="metric-sub" id="r-ingsub">—</div></div>
+      <div class="metric"><div class="metric-label">Costos</div><div class="metric-value" id="r-cost">—</div><div class="metric-sub" id="r-costsub">—</div></div>
+      <div class="metric"><div class="metric-label">Resultado</div><div class="metric-value" id="r-util">—</div><div class="metric-sub" id="r-utilsub">—</div></div>
+      <div class="metric"><div class="metric-label">Por km</div><div class="metric-value" id="r-km">—</div><div class="metric-sub" id="r-kmsub">—</div></div>
+    </div>
+    <div class="card"><div class="scroll"><table id="r-tabla"></table></div></div>
+    <div class="card"><p class="nota"><span class="tag auto">auto</span> = sale solo del sistema (Viajes y gas oil). Los costos de <strong>flota</strong> se reparten según los km que hizo cada equipo en el mes; los del <strong>semi</strong>, según los km que hizo ese semi con este tractor. Al elegir "Toda la flota" se suman todos los equipos con los costos de flota completos.</p></div>
+  </div>
+
+  <!-- COMPARAR -->
+  <div id="screen-comparar" class="screen">
+    <div class="card"><div class="filtros">
+      <select id="c-mes" onchange="renderComparar()"></select>
+      <button class="btn-green" onclick="exportarComparar()">📥 Excel</button>
+    </div></div>
+    <div id="c-avisos"></div>
+    <div class="card"><p class="section-title">Resultado por equipo</p><div class="scroll"><table id="c-tabla"></table></div></div>
+  </div>
+
+  <!-- EVOLUCION -->
+  <div id="screen-evolucion" class="screen">
+    <div class="card"><div class="filtros"><select id="e-equipo" onchange="renderEvolucion()"></select></div></div>
+    <div class="card"><p class="section-title">Mes a mes</p><div class="scroll"><table id="e-tabla"></table></div></div>
+  </div>
+
+  <!-- GASTOS DEL MES -->
+  <div id="screen-gastos" class="screen">
+    <div class="card">
+      <p class="section-title" id="g-titulo">Cargar gasto</p>
+      <div class="fila2">
+        <div><label>Mes</label><input type="month" id="g-mes"></div>
+        <div><label>Unidad</label><select id="g-patente"></select></div>
+      </div>
+      <label>Concepto</label>
+      <select id="g-concepto">
+        <option>Reparaciones</option><option>Repuestos</option><option>Cubiertas</option><option>Lubricantes</option>
+        <option>Urea líquida</option><option>Lavado extra</option><option>Multas</option><option>Otro</option>
+      </select>
+      <div class="fila2">
+        <div><label>Monto ($)</label><input type="number" id="g-monto" inputmode="decimal"></div>
+        <div><label>Nota</label><input type="text" id="g-nota" placeholder="Opcional"></div>
+      </div>
+      <button class="btn-primary" id="g-btn" onclick="guardarGasto()">Agregar gasto</button>
+      <button class="btn-sec" id="g-cancel" style="display:none;width:100%;margin-top:8px" onclick="limpiarGasto()">Cancelar edición</button>
+      <p class="nota" style="margin-top:10px">Gastos puntuales del mes. Si el gasto es de toda la flota (no de una unidad), elegí "Flota" y se reparte por km.</p>
+    </div>
+    <div class="card">
+      <div class="filtros" style="margin-bottom:8px"><select id="g-filtro" onchange="renderGastos()"></select></div>
+      <div id="g-lista"></div>
+    </div>
+  </div>
+
+  <!-- COSTOS FIJOS -->
+  <div id="screen-fijos" class="screen">
+    <div class="card">
+      <p class="section-title" id="f-titulo">Nuevo costo fijo</p>
+      <label>Concepto</label><input type="text" id="f-concepto" placeholder="Ej: Seguro camión">
+      <div class="fila2">
+        <div><label>Se aplica a</label>
+          <select id="f-aplica" onchange="aplicaCambio()"><option value="tractor">Un tractor</option><option value="semi">Un semi</option><option value="flota">Toda la flota (por km)</option></select></div>
+        <div><label>Patente</label><select id="f-patente"></select></div>
+      </div>
+      <div class="fila2">
+        <div><label>Monto ($)</label><input type="number" id="f-monto" inputmode="decimal"></div>
+        <div><label>Es un monto</label>
+          <select id="f-frec" onchange="frecCambio()"><option value="mes">por mes</option><option value="anio">por año</option><option value="cuotas">total a repartir en N meses</option></select></div>
+      </div>
+      <div id="f-cuotas-box" style="display:none"><label>Cantidad de meses</label><input type="number" id="f-cuotas" placeholder="Ej: 120 (amortización 10 años)"></div>
+      <div class="fila2">
+        <div><label>Desde</label><input type="date" id="f-desde"></div>
+        <div><label>Hasta (opcional)</label><input type="date" id="f-hasta"></div>
+      </div>
+      <div class="fila2">
+        <div><label>Grupo</label><select id="f-cat"><option value="fijo">Costo fijo</option><option value="variable">Costo variable</option></select></div>
+        <div><label>Nota</label><input type="text" id="f-nota" placeholder="Opcional"></div>
+      </div>
+      <div class="nota" id="f-mensual" style="margin-top:8px"></div>
+      <button class="btn-primary" id="f-btn" onclick="guardarFijo()">Agregar</button>
+      <button class="btn-sec" id="f-cancel" style="display:none;width:100%;margin-top:8px" onclick="limpiarFijo()">Cancelar edición</button>
+      <label style="margin-top:16px">Chofer: % sobre el ingreso (con arranque)</label>
+      <div class="fila2"><input type="number" id="cfg-pct"><button class="btn-sec" onclick="guardarPct()">Guardar %</button></div>
+    </div>
+    <div class="card">
+      <div class="filtros" style="margin-bottom:8px"><select id="f-filtro" onchange="renderFijos()"></select></div>
+      <div id="f-lista"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
+const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','AI385ZE'];
+const SEMIS = ['AF410OZ','AF505BN','AH139PO','AI080DL','AC877SB','AC007MG','NSN381','AI129JC','IQP194'];
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const FLOTA = '__flota__';
+const $ = id => document.getElementById(id);
+const num = v => { const n=parseFloat(v); return isNaN(n)?0:n; };
+const pesos = (n,d=0) => (n<0?'-':'')+'$'+Math.abs(Number(n||0)).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const mil = n => Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:0});
+const pct = (a,b) => b ? (a/b*100).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%' : '—';
+const millones = n => Math.abs(n)>=1e6 ? (n<0?'-':'')+'$'+(Math.abs(n)/1e6).toLocaleString('es-AR',{maximumFractionDigits:2})+' M' : pesos(n);
+const nomMes = m => { const [y,mo]=m.split('-'); return MESES[mo-1]+' '+y; };
+const hoyISO = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const finMes = m => { const [y,mo]=m.split('-').map(Number); return new Date(y,mo,0).toISOString().slice(0,10); };
+
+let viajes=[], cargas=[], precios=[], fijos=[], gastos=[], chofPct=15;
+let goViaje={}, editFijo=null, editGasto=null;
+
+/* ── CARGA DE DATOS ── */
+async function cargarTodo(){
+  const r = await Promise.all([
+    sb.from('viajes').select('id,fecha,tractor,semi,destino,km_cargados,km_vacios,ingreso,arranque'),
+    sb.from('cargas').select('unidad,km,litros,fecha,hora,tipo,carga_tipo'),
+    sb.from('precios_gasoil').select('*'),
+    sb.from('costos_fijos').select('*').order('aplica').order('patente').order('concepto'),
+    sb.from('costos_gastos').select('*').order('mes',{ascending:false}),
+    sb.from('costos_config').select('*')
+  ]);
+  const err = r.find(x=>x.error);
+  if(err){
+    document.querySelector('.app').insertAdjacentHTML('afterbegin','<div class="card" style="border:2px solid #C00000;color:#7A1A1A"><strong>No se pudo leer la base de datos.</strong><br><span class="nota">Si es la primera vez, falta correr 7_modulo_costos.sql en Supabase. Este módulo es solo para administradores. Detalle: '+err.error.message+'</span></div>');
+    return false;
+  }
+  [viajes,cargas,precios,fijos,gastos] = r.slice(0,5).map(x=>x.data||[]);
+  const p=(r[5].data||[]).find(x=>x.clave==='chofer_pct'); chofPct = p? num(p.valor) : 15;
+  calcularGasoil();
+  return true;
+}
+
+/* ── GAS OIL POR VIAJE (mismo cálculo que el módulo Viajes) ── */
+function calcularGasoil(){
+  const tramos={}, porU={};
+  const pat = u => (u||'').toUpperCase().replace(/\s+/g,'');
+  cargas.filter(c=>c.unidad && c.km>0).forEach(c=>{ const u=pat(c.unidad); (porU[u]=porU[u]||[]).push(c); });
+  Object.entries(porU).forEach(([u,cs])=>{
+    cs.sort((a,b)=> a.km-b.km || (a.fecha||'').localeCompare(b.fecha||'') || (a.hora||'').localeCompare(b.hora||''));
+    const tr=[]; let base=null, acc=0;
+    cs.forEach(c=>{
+      const lleno=(c.carga_tipo||'lleno')==='lleno';
+      if(!base){ if(lleno){ base=c; acc=0; } return; }
+      acc+=num(c.litros);
+      if(lleno){ const km=c.km-base.km;
+        if(km>0 && km<20000 && acc>0){ const kml=km/acc; if(kml>=1 && kml<=6) tr.push({desde:base.fecha,hasta:c.fecha,km,litros:acc,kml,tipo:c.tipo||'comun'}); }
+        base=c; acc=0; }
+    });
+    tramos[u]=tr;
+  });
+  goViaje={};
+  viajes.forEach(v=>{
+    const tr=tramos[v.tractor]||[], km=num(v.km_cargados)+num(v.km_vacios); if(!km) return;
+    let t=tr.filter(x=>x.desde<=v.fecha && v.fecha<=x.hasta).sort((a,b)=>b.desde.localeCompare(a.desde))[0], kml, tipo, est=false;
+    if(t){ kml=t.kml; tipo=t.tipo; }
+    else { const d=new Date(v.fecha); d.setDate(d.getDate()-90); const desde=d.toISOString().slice(0,10);
+      let ref=tr.filter(x=>x.hasta<=v.fecha && x.hasta>=desde); if(!ref.length) ref=tr.filter(x=>x.hasta<=v.fecha).slice(-5); if(!ref.length) ref=tr.slice(0,5);
+      if(!ref.length) return; kml=ref.reduce((a,x)=>a+x.km,0)/ref.reduce((a,x)=>a+x.litros,0); tipo=ref[ref.length-1].tipo; est=true; }
+    const litros=km/kml; goViaje[v.id]={litros, costo:litros*precioGO(v.fecha,tipo), est};
+  });
+}
+function precioGO(fecha,tipo){
+  const col=tipo==='premium'?'premium':'comun';
+  const p=precios.filter(x=>x.desde<=fecha && num(x[col])>0).sort((a,b)=>a.desde.localeCompare(b.desde)||num(a.id)-num(b.id)).pop();
+  if(!p) return col==='premium'?precioGO(fecha,'comun'):0;
+  return num(p[col]);
+}
+
+/* ── CÁLCULO DEL RESULTADO ── */
+function mensual(f){ return f.frecuencia==='anio' ? num(f.monto)/12 : f.frecuencia==='cuotas' ? num(f.monto)/Math.max(1,num(f.cuotas)) : num(f.monto); }
+function vigente(f,mes){
+  const ini=mes+'-01', fin=finMes(mes);
+  if(f.desde && f.desde>fin) return false;
+  if(f.hasta && f.hasta<ini) return false;
+  if(f.frecuencia==='cuotas' && f.cuotas && f.desde){
+    const [y0,m0]=f.desde.split('-').map(Number), [y1,m1]=mes.split('-').map(Number);
+    if((y1-y0)*12+(m1-m0) >= num(f.cuotas)) return false;
+  }
+  return true;
+}
+const kmV = v => num(v.km_cargados)+num(v.km_vacios);
+
+function calcular(equipo, mes){
+  const vMes = viajes.filter(v=>v.fecha.startsWith(mes));
+  const flotaKm = vMes.reduce((a,v)=>a+kmV(v),0);
+  const esFlota = equipo===FLOTA;
+  const vs = esFlota ? vMes : vMes.filter(v=>v.tractor===equipo);
+  const km = vs.reduce((a,v)=>a+kmV(v),0), ing = vs.reduce((a,v)=>a+num(v.ingreso),0);
+  const share = esFlota ? 1 : (flotaKm ? km/flotaKm : 0);
+  // km de cada semi: total del mes y el hecho con este tractor
+  const semiTot={}, semiEq={};
+  vMes.forEach(v=>{ if(!v.semi) return; semiTot[v.semi]=(semiTot[v.semi]||0)+kmV(v); if(esFlota||v.tractor===equipo) semiEq[v.semi]=(semiEq[v.semi]||0)+kmV(v); });
+  const semiShare = s => semiTot[s] ? (semiEq[s]||0)/semiTot[s] : 0;
+  const tractoresMes = new Set(vMes.map(v=>v.tractor));
+
+  const lineas = [];   // {grupo, concepto, monto, nota, tag}
+  const add = (grupo,concepto,monto,nota,tag) => { if(Math.abs(monto)>0.5) lineas.push({grupo,concepto,monto,nota,tag}); };
+
+  // automáticos
+  const go = vs.reduce((a,v)=>a+(goViaje[v.id]?goViaje[v.id].costo:0),0);
+  const lts = vs.reduce((a,v)=>a+(goViaje[v.id]?goViaje[v.id].litros:0),0);
+  const sinGO = vs.filter(v=>!goViaje[v.id]).length, estGO = vs.filter(v=>goViaje[v.id]&&goViaje[v.id].est).length;
+  add('variable','Combustible',go, mil(lts)+' lts'+(lts?' · '+pesos(go/lts)+'/lt':'')+(estGO?' · '+estGO+' viajes estimados':''),'auto');
+  add('variable','Chofer — '+chofPct+'% s/ingreso', ing*chofPct/100, 'Comisión sobre ingreso con arranque','auto');
+
+  // costos fijos
+  fijos.filter(f=>vigente(f,mes)).forEach(f=>{
+    const m=mensual(f); let monto=0, nota=f.nota||'';
+    if(f.aplica==='tractor'){
+      if(esFlota ? tractoresMes.has(f.patente)||TRACTORES.includes(f.patente) : f.patente===equipo) monto=m;
+      if(!esFlota && f.patente===equipo) nota=nota; }
+    else if(f.aplica==='semi'){
+      const sh = esFlota ? 1 : semiShare(f.patente); monto=m*sh;
+      if(!esFlota && sh>0 && sh<0.999) nota=(nota?nota+' · ':'')+f.patente+' '+pct(sh,1)+' de sus km'; else if(sh>0) nota=(nota?nota+' · ':'')+f.patente; }
+    else { monto=m*share; if(!esFlota) nota=(nota?nota+' · ':'')+'Prorrateo '+pct(share,1)+' de los km de flota'; }
+    add(f.categoria, f.concepto, monto, nota, f.aplica==='flota'?'flota':'');
+  });
+
+  // gastos del mes
+  gastos.filter(g=>g.mes===mes).forEach(g=>{
+    let monto=0, nota=g.nota||'';
+    if(!g.patente){ monto=num(g.monto)*share; if(!esFlota) nota=(nota?nota+' · ':'')+'Flota, prorrateo '+pct(share,1); }
+    else if(SEMIS.includes(g.patente)){ const sh=esFlota?1:semiShare(g.patente); monto=num(g.monto)*sh; nota=(nota?nota+' · ':'')+g.patente; }
+    else if(esFlota || g.patente===equipo) monto=num(g.monto);
+    add('variable', g.concepto, monto, nota, 'gasto');
+  });
+
+  // agrupar conceptos repetidos dentro del mismo grupo
+  const agrup={}; lineas.forEach(l=>{ const k=l.grupo+'|'+l.concepto; if(!agrup[k]) agrup[k]={...l}; else { agrup[k].monto+=l.monto; if(esFlota) agrup[k].nota=''; } });
+  const L=Object.values(agrup);
+  const fij=L.filter(l=>l.grupo==='fijo'), vari=L.filter(l=>l.grupo==='variable');
+  const tf=fij.reduce((a,l)=>a+l.monto,0), tv=vari.reduce((a,l)=>a+l.monto,0);
+  return { equipo, mes, viajes:vs.length, km, kmc:vs.reduce((a,v)=>a+num(v.km_cargados),0), ing, lts, go, fij, vari, tf, tv, total:tf+tv, util:ing-tf-tv, share, sinGO, estGO };
+}
+
+/* ── PANTALLAS ── */
+function ver(n,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  $('screen-'+n).classList.add('active'); el.classList.add('active');
+  ({resultado:renderResultado,comparar:renderComparar,evolucion:renderEvolucion,gastos:renderGastos,fijos:renderFijos})[n]();
+}
+function mesesDisponibles(){
+  const ms=[...new Set(viajes.map(v=>v.fecha.slice(0,7)))].sort().reverse();
+  return ms.length?ms:[hoyISO().slice(0,7)];
+}
+function iniciarSelects(){
+  const ms=mesesDisponibles(), opM=ms.map(m=>`<option value="${m}">${nomMes(m)}</option>`).join('');
+  const eq='<option value="'+FLOTA+'">🚛 Toda la flota</option>'+TRACTORES.map(t=>`<option>${t}</option>`).join('');
+  $('r-mes').innerHTML=opM; $('c-mes').innerHTML=opM;
+  $('r-equipo').innerHTML=eq; $('e-equipo').innerHTML=eq;
+  $('r-equipo').value = 'KPB020';
+  $('e-equipo').value = 'KPB020';
+  const unidades='<option value="">Flota (se reparte por km)</option><optgroup label="Tractores">'+TRACTORES.map(t=>`<option>${t}</option>`).join('')+'</optgroup><optgroup label="Semis">'+SEMIS.map(s=>`<option>${s}</option>`).join('')+'</optgroup>';
+  $('g-patente').innerHTML=unidades;
+  $('g-filtro').innerHTML='<option value="">Todos los meses</option>'+[...new Set([...gastos.map(g=>g.mes),...ms])].sort().reverse().map(m=>`<option value="${m}">${nomMes(m)}</option>`).join('');
+  $('f-filtro').innerHTML='<option value="">Todas las unidades</option><option value="flota">Flota</option>'+[...TRACTORES,...SEMIS].map(p=>`<option>${p}</option>`).join('');
+  $('g-mes').value=ms[0]; $('f-desde').value=hoyISO().slice(0,8)+'01';
+  $('cfg-pct').value=chofPct;
+  aplicaCambio();
+}
+
+function renderResultado(){
+  const R=calcular($('r-equipo').value,$('r-mes').value);
+  const av=[];
+  if(!R.viajes) av.push('No hay viajes cargados para este equipo en este mes. Los costos se muestran igual, pero el ingreso es $0.');
+  if(R.sinGO) av.push(R.sinGO+' viajes sin datos de gas oil (faltan cargas de ese camión): el combustible está incompleto.');
+  if(R.viajes && !precios.length) av.push('No hay precios de gas oil cargados: el combustible sale en $0. Cargalos en los remitos de Combustible o en Viajes → Config.');
+  if(fijos.some(f=>(f.nota||'').includes('REVISAR'))) av.push('Hay costos de flota marcados "REVISAR" en Costos fijos: son totales estimados a partir de tu planilla. Corregilos con el valor real.');
+  $('r-avisos').innerHTML = av.map(a=>`<div class="aviso">⚠️ ${a}</div>`).join('');
+  $('r-ing').textContent=millones(R.ing); $('r-ingsub').textContent=R.viajes+' viajes · '+mil(R.km)+' km';
+  $('r-cost').textContent=millones(R.total); $('r-costsub').textContent=pct(R.total,R.ing)+' del ingreso';
+  $('r-util').textContent=millones(R.util); $('r-util').className='metric-value '+(R.util>=0?'pos':'neg'); $('r-utilsub').textContent=pct(R.util,R.ing)+' rentabilidad';
+  $('r-km').textContent=R.km?pesos(R.util/R.km):'—'; $('r-km').className='metric-value '+(R.util>=0?'pos':'neg'); $('r-kmsub').textContent=R.km?'costo '+pesos(R.total/R.km)+'/km · ingreso '+pesos(R.ing/R.km)+'/km':'—';
+  const n=R.viajes||0, km=R.km||0;
+  const fila=(l)=>`<tr><td class="l">${l.concepto}${l.tag==='auto'?'<span class="tag auto">auto</span>':l.tag==='flota'?'<span class="tag">flota</span>':''}${(l.nota||'').includes('REVISAR')?'<span class="tag rev">revisar</span>':''}</td><td>${pesos(l.monto)}</td><td>${n?pesos(l.monto/n):'—'}</td><td>${km?pesos(l.monto/km,1):'—'}</td><td>${pct(l.monto,R.ing)}</td><td class="l nota">${l.nota||''}</td></tr>`;
+  const sub=(t,v)=>`<tr class="sub"><td class="l">${t}</td><td>${pesos(v)}</td><td>${n?pesos(v/n):'—'}</td><td>${km?pesos(v/km,1):'—'}</td><td>${pct(v,R.ing)}</td><td></td></tr>`;
+  $('r-tabla').innerHTML='<tr><th class="l">Concepto</th><th>$ x mes</th><th>$ x viaje</th><th>$ x km</th><th>% s/ingreso</th><th class="l">Nota</th></tr>'+
+    '<tr class="grupo"><td colspan="6">Costos fijos</td></tr>'+R.fij.sort((a,b)=>b.monto-a.monto).map(fila).join('')+sub('Subtotal costos fijos',R.tf)+
+    '<tr class="grupo"><td colspan="6">Costos variables</td></tr>'+R.vari.sort((a,b)=>b.monto-a.monto).map(fila).join('')+sub('Subtotal costos variables',R.tv)+
+    `<tr class="total"><td class="l">TOTAL COSTOS</td><td>${pesos(R.total)}</td><td>${n?pesos(R.total/n):'—'}</td><td>${km?pesos(R.total/km,1):'—'}</td><td>${pct(R.total,R.ing)}</td><td></td></tr>`+
+    `<tr class="total"><td class="l">INGRESO <span class="tag auto">auto</span></td><td>${pesos(R.ing)}</td><td>${n?pesos(R.ing/n):'—'}</td><td>${km?pesos(R.ing/km,1):'—'}</td><td>100%</td><td class="l nota">${R.viajes} viajes · ${mil(R.kmc)} km cargados + ${mil(R.km-R.kmc)} vacíos</td></tr>`+
+    `<tr class="util ${R.util<0?'mal':''}"><td class="l">${R.util>=0?'✅':'❌'} RESULTADO NETO</td><td>${pesos(R.util)}</td><td>${n?pesos(R.util/n):'—'}</td><td>${km?pesos(R.util/km,1):'—'}</td><td>${pct(R.util,R.ing)}</td><td class="l">rentabilidad neta</td></tr>`;
+}
+
+function filasComparar(mes){
+  const eqs=[...new Set([...TRACTORES, ...viajes.filter(v=>v.fecha.startsWith(mes)).map(v=>v.tractor)])];
+  return eqs.map(e=>calcular(e,mes)).filter(r=>r.viajes||r.total>0);
+}
+function renderComparar(){
+  const mes=$('c-mes').value, F=filasComparar(mes), T=calcular(FLOTA,mes);
+  const sinPropios=F.map(r=>r.equipo).filter(e=>!fijos.some(f=>f.aplica==='tractor'&&f.patente===e));
+  $('c-avisos').innerHTML = sinPropios.length ? '<div class="aviso">⚠️ Sin costos propios cargados (seguro, patente, amortización, leyes sociales): <strong>'+sinPropios.join(', ')+'</strong>. Por ahora solo tienen gas oil, chofer y su parte de flota, así que su resultado sale más alto de lo real. Cargalos en ⚙️ Costos fijos.</div>' : '';
+  const maxR=Math.max(...F.map(r=>Math.abs(r.util/(r.ing||1))),0.01);
+  $('c-tabla').innerHTML='<tr><th class="l">Equipo</th><th>Viajes</th><th>Km</th><th>Ingreso</th><th>Gas oil</th><th>Chofer</th><th>Otros costos</th><th>Total costos</th><th>Resultado</th><th>Rentab.</th><th>Res./km</th><th></th></tr>'+
+    F.sort((a,b)=>(b.util/(b.ing||1))-(a.util/(a.ing||1))).map(r=>{ const ch=r.ing*chofPct/100, rent=r.ing?r.util/r.ing:0; return `<tr>
+      <td class="l"><strong>${r.equipo}</strong></td><td>${r.viajes}</td><td>${mil(r.km)}</td><td>${pesos(r.ing)}</td><td>${pesos(r.go)}</td><td>${pesos(ch)}</td>
+      <td>${pesos(r.total-r.go-ch)}</td><td>${pesos(r.total)}</td><td class="${r.util>=0?'pos':'neg'}"><strong>${pesos(r.util)}</strong></td>
+      <td class="${r.util>=0?'pos':'neg'}">${pct(r.util,r.ing)}</td><td>${r.km?pesos(r.util/r.km):'—'}</td>
+      <td><div class="bar"><div style="width:${Math.min(100,Math.abs(rent)/maxR*100)}%;background:${rent>=0?'#3B6D11':'#C00000'}"></div></div></td></tr>`; }).join('')+
+    `<tr class="total"><td class="l">TODA LA FLOTA</td><td>${T.viajes}</td><td>${mil(T.km)}</td><td>${pesos(T.ing)}</td><td>${pesos(T.go)}</td><td>${pesos(T.ing*chofPct/100)}</td><td>${pesos(T.total-T.go-T.ing*chofPct/100)}</td><td>${pesos(T.total)}</td><td class="${T.util>=0?'pos':'neg'}">${pesos(T.util)}</td><td>${pct(T.util,T.ing)}</td><td>${T.km?pesos(T.util/T.km):'—'}</td><td></td></tr>`;
+}
+function renderEvolucion(){
+  const e=$('e-equipo').value, ms=mesesDisponibles().slice(0,12).reverse();
+  const F=ms.map(m=>calcular(e,m));
+  $('e-tabla').innerHTML='<tr><th class="l">Mes</th><th>Viajes</th><th>Km</th><th>Ingreso</th><th>Gas oil</th><th>Costos</th><th>Resultado</th><th>Rentab.</th><th>Costo/km</th><th>Res./km</th></tr>'+
+    F.map(r=>`<tr><td class="l">${nomMes(r.mes)}</td><td>${r.viajes}</td><td>${mil(r.km)}</td><td>${pesos(r.ing)}</td><td>${pesos(r.go)}</td><td>${pesos(r.total)}</td>
+      <td class="${r.util>=0?'pos':'neg'}"><strong>${pesos(r.util)}</strong></td><td class="${r.util>=0?'pos':'neg'}">${pct(r.util,r.ing)}</td><td>${r.km?pesos(r.total/r.km):'—'}</td><td>${r.km?pesos(r.util/r.km):'—'}</td></tr>`).join('');
+}
+
+/* ── GASTOS ── */
+function renderGastos(){
+  const f=$('g-filtro').value, G=gastos.filter(g=>!f||g.mes===f);
+  $('g-lista').innerHTML = G.length ? G.map(g=>`<div class="lista-row">
+      <div><strong>${g.concepto}</strong> <span class="tag">${g.patente||'Flota'}</span><br><span class="nota">${nomMes(g.mes)}${g.nota?' · '+g.nota:''}</span></div>
+      <div style="text-align:right"><strong>${pesos(g.monto)}</strong><br><button class="b-edit" onclick="editarGasto(${g.id})">Editar</button> <button class="b-del" onclick="borrarGasto(${g.id})">✕</button></div>
+    </div>`).join('') : '<p class="nota">Sin gastos cargados.</p>';
+}
+async function guardarGasto(){
+  const g={ mes:$('g-mes').value, patente:$('g-patente').value||null, concepto:$('g-concepto').value, monto:num($('g-monto').value), nota:$('g-nota').value.trim()||null };
+  if(!g.mes||!g.monto){ alert('Completá el mes y el monto.'); return; }
+  const r = editGasto ? await sb.from('costos_gastos').update(g).eq('id',editGasto) : await sb.from('costos_gastos').insert([g]);
+  if(r.error){ alert('Error: '+r.error.message); return; }
+  await cargarTodo(); limpiarGasto(); renderGastos();
+}
+function editarGasto(id){ const g=gastos.find(x=>x.id===id); if(!g) return; editGasto=id;
+  $('g-mes').value=g.mes; $('g-patente').value=g.patente||''; $('g-concepto').value=g.concepto; $('g-monto').value=g.monto; $('g-nota').value=g.nota||'';
+  $('g-titulo').textContent='Editar gasto'; $('g-btn').textContent='Guardar cambios'; $('g-cancel').style.display='block'; window.scrollTo(0,0); }
+function limpiarGasto(){ editGasto=null; $('g-monto').value=''; $('g-nota').value=''; $('g-titulo').textContent='Cargar gasto'; $('g-btn').textContent='Agregar gasto'; $('g-cancel').style.display='none'; }
+async function borrarGasto(id){ if(!confirm('¿Borrar este gasto?')) return; const {error}=await sb.from('costos_gastos').delete().eq('id',id); if(error){alert(error.message);return;} await cargarTodo(); renderGastos(); }
+
+/* ── COSTOS FIJOS ── */
+function aplicaCambio(){
+  const a=$('f-aplica').value;
+  $('f-patente').innerHTML = a==='tractor' ? TRACTORES.map(t=>`<option>${t}</option>`).join('') : a==='semi' ? SEMIS.map(s=>`<option>${s}</option>`).join('') : '<option value="">— Flota —</option>';
+  $('f-patente').disabled = a==='flota';
+}
+function frecCambio(){ $('f-cuotas-box').style.display = $('f-frec').value==='cuotas' ? 'block':'none'; }
+function descFrec(f){ return f.frecuencia==='anio' ? pesos(f.monto)+' por año' : f.frecuencia==='cuotas' ? pesos(f.monto)+' en '+f.cuotas+' meses' : 'por mes'; }
+function renderFijos(){
+  const fl=$('f-filtro').value;
+  const F=fijos.filter(f=>!fl || (fl==='flota'?f.aplica==='flota':f.patente===fl));
+  const hoyM=hoyISO().slice(0,7);
+  $('f-lista').innerHTML = F.length ? F.map(f=>`<div class="lista-row">
+      <div><strong>${f.concepto}</strong> <span class="tag">${f.aplica==='flota'?'Flota':f.patente}</span>${f.categoria==='variable'?'<span class="tag">variable</span>':''}${vigente(f,hoyM)?'':'<span class="tag rev">no vigente</span>'}${(f.nota||'').includes('REVISAR')?'<span class="tag rev">revisar</span>':''}
+        <br><span class="nota">${descFrec(f)} · desde ${f.desde.split('-').reverse().join('/')}${f.hasta?' hasta '+f.hasta.split('-').reverse().join('/'):''}${f.nota?' · '+f.nota:''}</span></div>
+      <div style="text-align:right;white-space:nowrap"><strong>${pesos(mensual(f))}</strong><span class="nota">/mes</span><br><button class="b-edit" onclick="editarFijo(${f.id})">Editar</button> <button class="b-del" onclick="borrarFijo(${f.id})">✕</button></div>
+    </div>`).join('') : '<p class="nota">Sin costos cargados.</p>';
+}
+async function guardarFijo(){
+  const f={ concepto:$('f-concepto').value.trim(), aplica:$('f-aplica').value, patente:$('f-aplica').value==='flota'?null:$('f-patente').value,
+    monto:num($('f-monto').value), frecuencia:$('f-frec').value, cuotas:$('f-frec').value==='cuotas'?num($('f-cuotas').value):null,
+    desde:$('f-desde').value, hasta:$('f-hasta').value||null, categoria:$('f-cat').value, nota:$('f-nota').value.trim()||null };
+  if(!f.concepto||!f.monto||!f.desde){ alert('Completá concepto, monto y fecha desde.'); return; }
+  if(f.frecuencia==='cuotas' && !f.cuotas){ alert('Poné la cantidad de meses.'); return; }
+  const r = editFijo ? await sb.from('costos_fijos').update(f).eq('id',editFijo) : await sb.from('costos_fijos').insert([f]);
+  if(r.error){ alert('Error: '+r.error.message); return; }
+  await cargarTodo(); limpiarFijo(); renderFijos();
+}
+function editarFijo(id){ const f=fijos.find(x=>x.id===id); if(!f) return; editFijo=id;
+  $('f-concepto').value=f.concepto; $('f-aplica').value=f.aplica; aplicaCambio(); if(f.patente) $('f-patente').value=f.patente;
+  $('f-monto').value=f.monto; $('f-frec').value=f.frecuencia; frecCambio(); $('f-cuotas').value=f.cuotas||'';
+  $('f-desde').value=f.desde; $('f-hasta').value=f.hasta||''; $('f-cat').value=f.categoria; $('f-nota').value=f.nota||'';
+  $('f-titulo').textContent='Editar: '+f.concepto; $('f-btn').textContent='Guardar cambios'; $('f-cancel').style.display='block'; window.scrollTo(0,0); }
+function limpiarFijo(){ editFijo=null; ['f-concepto','f-monto','f-cuotas','f-hasta','f-nota'].forEach(i=>$(i).value=''); $('f-frec').value='mes'; frecCambio();
+  $('f-titulo').textContent='Nuevo costo fijo'; $('f-btn').textContent='Agregar'; $('f-cancel').style.display='none'; }
+async function borrarFijo(id){ const f=fijos.find(x=>x.id===id);
+  if(!confirm('¿Borrar "'+(f?f.concepto:'')+'"?\n\nSi el costo dejó de existir desde cierta fecha (por ejemplo, vendiste la unidad), conviene Editar y ponerle fecha "Hasta", así los meses anteriores siguen dando bien.')) return;
+  const {error}=await sb.from('costos_fijos').delete().eq('id',id); if(error){alert(error.message);return;} await cargarTodo(); renderFijos(); }
+async function guardarPct(){ const v=num($('cfg-pct').value); if(!v){alert('Poné un porcentaje.');return;}
+  const {error}=await sb.from('costos_config').upsert({clave:'chofer_pct',valor:v}); if(error){alert(error.message);return;} chofPct=v; alert('Guardado: chofer '+v+'% del ingreso.'); }
+
+/* ── EXCEL ── */
+function exportarResultado(){
+  const R=calcular($('r-equipo').value,$('r-mes').value), n=R.viajes, km=R.km, eq=R.equipo===FLOTA?'TODA LA FLOTA':R.equipo;
+  const f=l=>[l.concepto, Math.round(l.monto), n?Math.round(l.monto/n):'', km?+(l.monto/km).toFixed(1):'', R.ing?+(l.monto/R.ing*100).toFixed(1):'', l.nota||''];
+  const aoa=[['CÁLCULO DE COSTOS — '+eq+' — '+nomMes(R.mes).toUpperCase()],[],
+    ['Viajes',n],['Km cargados',Math.round(R.kmc)],['Km vacíos',Math.round(R.km-R.kmc)],['Km totales',Math.round(km)],['Ingreso',Math.round(R.ing)],[],
+    ['CONCEPTO','$ x MES','$ x VIAJE','$ x KM','% S/INGRESO','NOTAS'],
+    ['COSTOS FIJOS'],...R.fij.map(f),['SUBTOTAL COSTOS FIJOS',Math.round(R.tf)],
+    ['COSTOS VARIABLES'],...R.vari.map(f),['SUBTOTAL COSTOS VARIABLES',Math.round(R.tv)],[],
+    ['TOTAL COSTOS',Math.round(R.total),n?Math.round(R.total/n):'',km?+(R.total/km).toFixed(1):'',R.ing?+(R.total/R.ing*100).toFixed(1):''],
+    ['INGRESO',Math.round(R.ing),n?Math.round(R.ing/n):'',km?+(R.ing/km).toFixed(1):'',100],
+    ['RESULTADO NETO',Math.round(R.util),n?Math.round(R.util/n):'',km?+(R.util/km).toFixed(1):'',R.ing?+(R.util/R.ing*100).toFixed(1):'']];
+  const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:40},{wch:14},{wch:12},{wch:10},{wch:12},{wch:44}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Costos');
+  XLSX.writeFile(wb,'costos_'+(R.equipo===FLOTA?'flota':R.equipo)+'_'+R.mes+'.xlsx');
+}
+function exportarComparar(){
+  const mes=$('c-mes').value, F=filasComparar(mes);
+  const aoa=[['RESULTADO POR EQUIPO — '+nomMes(mes).toUpperCase()],[],['EQUIPO','VIAJES','KM','INGRESO','GAS OIL','CHOFER','OTROS COSTOS','TOTAL COSTOS','RESULTADO','RENTABILIDAD %'],
+    ...F.map(r=>{ const ch=r.ing*chofPct/100; return [r.equipo,r.viajes,Math.round(r.km),Math.round(r.ing),Math.round(r.go),Math.round(ch),Math.round(r.total-r.go-ch),Math.round(r.total),Math.round(r.util),r.ing?+(r.util/r.ing*100).toFixed(1):'']; })];
+  const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:12},{wch:8},{wch:9},{wch:13},{wch:12},{wch:12},{wch:13},{wch:13},{wch:13},{wch:13}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Comparativo'); XLSX.writeFile(wb,'costos_comparativo_'+mes+'.xlsx');
+}
+
+(async()=>{ if(!await cargarTodo()) return; iniciarSelects(); renderResultado(); })();
+</script>
+<script>if(window.self===window.top){ location.replace('index.html'); }</script>
+</body>
+</html>
