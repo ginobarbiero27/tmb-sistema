@@ -275,7 +275,7 @@ function abrir(id){
     const m=MODULOS.find(x=>x.id===id);
     $('titulo').textContent=m.nombre;
     let fr=$('fr-'+id);
-    if(!fr){ fr=document.createElement('iframe'); fr.id='fr-'+id; fr.src=m.archivo; $('contenido').appendChild(fr); }
+    if(!fr){ fr=document.createElement('iframe'); fr.id='fr-'+id; fr.src=m.archivo+'?v='+Date.now();   /* siempre la última versión */ $('contenido').appendChild(fr); }
     fr.classList.add('activo');
   }
   marcarMenu();

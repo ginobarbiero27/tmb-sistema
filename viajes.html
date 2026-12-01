@@ -192,10 +192,10 @@
       </div>
       <button class="btn-primary" onclick="guardarTarifa()">Agregar tarifa</button>
     </div>
-    <div class="card">
+    <div class="card" id="card-precios">
       <p class="section-title">Precio del gas oil (por litro)</p>
       <div id="lista-precios"></div>
-      <p class="nota" style="margin:10px 0 6px">Cada vez que cambia el precio, cargá el nuevo con la fecha desde la que rige. Los viajes anteriores mantienen su precio.</p>
+      <p class="nota" style="margin:10px 0 6px">Lo normal es que el precio entre solo desde los remitos de Combustible → Tanques. Acá podés cargar uno a mano si hace falta (por ejemplo, para meses anteriores). Cada viaje usa el último precio vigente a su fecha.</p>
       <div class="fila2">
         <div><label>Desde</label><input type="date" id="p-desde"></div>
         <div></div>
@@ -437,11 +437,15 @@ function tablaAnual(id, campo){
 function renderAnual(){ tablaAnual('anual-tr','tractor'); tablaAnual('anual-se','semi'); }
 
 function renderConfig(){
-  $('lista-precios').innerHTML = preciosGO.length ? preciosGO.slice().reverse().map((p,i)=>`
-    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f3f3;font-size:13px">
-      <span>Desde <strong>${p.desde.split('-').reverse().join('/')}</strong>${i===0?' <span class="badge" style="background:#EAF3DE;color:#27500A">Vigente</span>':''}</span>
-      <span>Común ${pesos(p.comun,2)}${p.premium?' · Premium '+pesos(p.premium,2):''}</span>
-    </div>`).join('') : '<p class="nota">Todavía no cargaste el precio del gas oil. Sin precio se calculan los litros pero no el costo.</p>';
+  const esAdm = localStorage.getItem('tmb_rol')==='admin';
+  $('card-precios').style.display = esAdm ? '' : 'none';
+  const ord = preciosGO.slice().sort((a,b)=>b.desde.localeCompare(a.desde) || num(b.id)-num(a.id));
+  $('lista-precios').innerHTML = ord.length ? ord.slice(0,15).map(p=>`
+    <div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #f3f3f3;font-size:13px">
+      <span>Desde <strong>${p.desde.split('-').reverse().join('/')}</strong> <span class="nota">${p.reposicion_id?'· remito':'· manual'}</span></span>
+      <span>${num(p.comun)?'Común '+pesos(p.comun,2):''}${num(p.comun)&&num(p.premium)?' · ':''}${num(p.premium)?'Premium '+pesos(p.premium,2):''}
+        <button class="b-del" style="padding:2px 8px;border-radius:6px;font-size:11px;cursor:pointer;margin-left:6px" onclick="borrarPrecio(${p.id})">✕</button></span>
+    </div>`).join('') : '<p class="nota">Todavía no hay precios. Se cargan solos cuando registrás un remito en Combustible → Tanques con su precio por litro, o acá a mano.</p>';
   if(!$('p-desde').value) $('p-desde').value = hoyISO();
   $('lista-tarifas').innerHTML = tarifas.slice().reverse().map((t,i)=>`
     <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f3f3;font-size:13px">
@@ -511,9 +515,11 @@ function calcularGasoil(){
   viajes.forEach(v=>{ goViaje[v.id] = gasoilDeViaje(v); });
 }
 function precioGO(fecha, tipo){
-  const p = preciosGO.filter(x=>x.desde<=fecha).sort((a,b)=>a.desde.localeCompare(b.desde)).pop();
-  if(!p) return 0;
-  return num(tipo==='premium' ? (p.premium||p.comun) : p.comun);
+  const col = tipo==='premium' ? 'premium' : 'comun';
+  const p = preciosGO.filter(x=>x.desde<=fecha && num(x[col])>0)
+    .sort((a,b)=>a.desde.localeCompare(b.desde) || num(a.id)-num(b.id)).pop();
+  if(!p) return col==='premium' ? precioGO(fecha,'comun') : 0;
+  return num(p[col]);
 }
 function gasoilDeViaje(v){
   const tr = tramosGO[v.tractor] || [];
@@ -573,7 +579,7 @@ function renderGasoil(){
   $('g-lts').textContent = mil(S.lts);
   $('g-ltssub').textContent = S.n+' viajes'+(S.est?' · '+S.est+' estimados':'')+(S.sin?' · '+S.sin+' sin datos':'');
   $('g-costo').textContent = S.costo? millones(S.costo) : (preciosGO.length?'$0':'Falta precio');
-  $('g-costosub').textContent = S.costo&&ing ? (S.costo/ing*100).toLocaleString('es-AR',{maximumFractionDigits:1})+'% del ingreso' : (preciosGO.length?'—':'cargalo en Config');
+  $('g-costosub').textContent = S.costo&&ing ? (S.costo/ing*100).toLocaleString('es-AR',{maximumFractionDigits:1})+'% del ingreso' : (preciosGO.length?'—':(localStorage.getItem('tmb_rol')==='admin'?'cargá precios en los remitos':'solo administradores'));
   $('g-kml').textContent = S.lts? (S.km/S.lts).toLocaleString('es-AR',{maximumFractionDigits:2}) : '—';
   $('g-pkm').textContent = S.km&&S.costo? pesos(S.costo/S.km,1) : '—';
   const pct=(a,b)=> b? (a/b*100).toLocaleString('es-AR',{maximumFractionDigits:1})+'%' : '—';
@@ -608,9 +614,17 @@ function exportarGasoil(){
   XLSX.utils.book_append_sheet(wb,ws3,'Por camión');
   XLSX.writeFile(wb,'gasoil_viajes_'+$('g-periodo').value+'.xlsx');
 }
+async function borrarPrecio(id){
+  const p=preciosGO.find(x=>x.id===id); if(!p) return;
+  const txt = p.reposicion_id ? '¿Borrar este precio? Es el precio de un remito: el remito queda igual, solo se le saca el precio.' : '¿Borrar este precio?';
+  if(!confirm(txt)) return;
+  const { error } = await sb.from('precios_gasoil').delete().eq('id', id);
+  if(error){ alert('Error: '+error.message); return; }
+  await cargarTodo(); renderConfig();
+}
 async function guardarPrecio(){
-  const p={ desde:$('p-desde').value, comun:num($('p-comun').value), premium:num($('p-premium').value)||null };
-  if(!p.desde||!p.comun){ alert('Completá la fecha y el precio del gas oil común.'); return; }
+  const p={ desde:$('p-desde').value, comun:num($('p-comun').value)||null, premium:num($('p-premium').value)||null };
+  if(!p.desde||(!p.comun&&!p.premium)){ alert('Completá la fecha y al menos un precio.'); return; }
   const { error } = await sb.from('precios_gasoil').insert([p]);
   if(error){ alert('Error: '+error.message); return; }
   await cargarTodo(); renderConfig(); alert('Precio agregado.');
