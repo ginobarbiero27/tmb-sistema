@@ -92,6 +92,7 @@
         <div><label>Tractor</label><select id="v-tractor" onchange="sugerirSemi();calcular()"></select></div>
         <div><label>Semi</label><select id="v-semi"></select></div>
       </div>
+      <div id="v-chofer-box" style="display:none"><label>Chofer</label><select id="v-chofer"></select></div>
       <label>Destino</label>
       <select id="v-destino" onchange="destinoCambio()"></select>
       <div class="fila2">
@@ -236,6 +237,7 @@ const SEMIS = ['AF410OZ','AF505BN','AH139PO','AI080DL','AC877SB','AC007MG','NSN3
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let destinos = [], tarifas = [], viajes = [], editando = null;
 let cargasGO = [], preciosGO = [], tramosGO = {}, goViaje = {};
+let choferes = null;   // null = la tabla todavía no existe
 const usuario = localStorage.getItem('sis_user') || localStorage.getItem('comb_user') || '';
 
 const $ = id => document.getElementById(id);
@@ -274,6 +276,8 @@ async function cargarTodo(){
     sb.from('precios_gasoil').select('*').order('desde')
   ]);
   cargasGO = c.error ? [] : (c.data||[]);
+  const ch = await sb.from('choferes').select('id,nombre,tractor,activo').order('nombre');
+  choferes = ch.error ? null : (ch.data||[]);
   preciosGO = p.error ? [] : (p.data||[]);
   calcularGasoil();
   return true;
@@ -282,6 +286,10 @@ async function cargarTodo(){
 function iniciarSelects(){
   $('v-tractor').innerHTML = '<option value="">— Tractor —</option>' + TRACTORES.map(x=>`<option>${x}</option>`).join('');
   $('v-semi').innerHTML = '<option value="">— Semi —</option>' + SEMIS.map(x=>`<option>${x}</option>`).join('');
+  if(choferes){
+    $('v-chofer-box').style.display='block';
+    $('v-chofer').innerHTML = '<option value="">— Chofer —</option>' + choferes.filter(c=>c.activo).map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');
+  }
   $('v-destino').innerHTML = '<option value="">— Destino —</option>' + destinos.filter(x=>x.activo!==false).map(x=>`<option>${x.nombre}</option>`).join('');
   $('f-tractor').innerHTML = '<option value="">Todos los tractores</option>' + TRACTORES.map(x=>`<option>${x}</option>`).join('');
   const fs=$('f-semi').value, fd=$('f-destino').value;
@@ -308,6 +316,7 @@ function tarifaPara(fecha){
 
 function sugerirSemi(){
   const tr = $('v-tractor').value; if(!tr || editando) return;
+  if(choferes){ const c=choferes.find(c=>c.tractor===tr && c.activo); $('v-chofer').value = c ? c.id : ''; }
   const ult = viajes.find(v=>v.tractor===tr && v.semi);
   if(ult) $('v-semi').value = ult.semi;
 }
@@ -342,6 +351,7 @@ async function guardar(){
     arranque:num($('v-arranque').value), lavado:num($('v-lavado').value), peaje:num($('v-peaje').value),
     obs:$('v-obs').value.trim()||null
   };
+  if(choferes) reg.chofer_id = $('v-chofer').value ? parseInt($('v-chofer').value) : null;
   if(!reg.fecha||!reg.tractor||!reg.destino){ alert('Completá fecha, tractor y destino.'); return; }
   if(!reg.km_cargados){ alert('Faltan los km cargados.'); return; }
   reg.ingreso = Math.round(reg.km_cargados*reg.tarifa_km + reg.arranque);
@@ -357,7 +367,7 @@ async function guardar(){
 
 function limpiar(){
   editando=null;
-  ['v-tractor','v-semi','v-destino','v-kmc','v-kmv','v-lavado','v-peaje','v-tarifa','v-arranque','v-obs'].forEach(id=>$(id).value='');
+  ['v-tractor','v-semi','v-destino','v-kmc','v-kmv','v-lavado','v-peaje','v-tarifa','v-arranque','v-obs','v-chofer'].forEach(id=>$(id).value='');
   $('v-fecha').value = hoyISO();
   $('form-titulo').textContent='Nuevo viaje'; $('btn-guardar').textContent='Guardar viaje'; $('btn-cancelar').style.display='none';
   calcular();
@@ -370,6 +380,7 @@ function editar(id){
   $('v-fecha').value=v.fecha; $('v-tractor').value=v.tractor; $('v-semi').value=v.semi||''; $('v-destino').value=v.destino;
   $('v-kmc').value=v.km_cargados; $('v-kmv').value=v.km_vacios; $('v-lavado').value=v.lavado||''; $('v-peaje').value=v.peaje||'';
   $('v-tarifa').value=v.tarifa_km; $('v-arranque').value=v.arranque||0; $('v-obs').value=v.obs||'';
+  if(choferes){ const hab=choferes.find(c=>c.tractor===v.tractor && c.activo); $('v-chofer').value = v.chofer_id || (hab?hab.id:''); }
   $('form-titulo').textContent='Editar viaje'; $('btn-guardar').textContent='Guardar cambios'; $('btn-cancelar').style.display='block';
   calcular(); window.scrollTo(0,0);
 }
@@ -384,7 +395,7 @@ async function borrar(id){
 function itemViaje(v){
   return `<div class="viaje">
     <div class="v-top">
-      <div><span class="v-pat">${v.tractor}</span> <span class="nota">${v.semi||''}</span>
+      <div><span class="v-pat">${v.tractor}</span> <span class="nota">${v.semi||''}${nombreChofer(v)?' · 👷 '+nombreChofer(v):''}</span>
         <div class="v-det">${fFecha(v.fecha)} · ${v.destino} ${v.tarifa_km>4000?'<span class="badge badge-t">Triple</span>':''}</div>
         <div class="v-det">${mil(num(v.km_cargados)+num(v.km_vacios))} km${v.lavado?' · lavado '+pesos(v.lavado):''}${v.peaje?' · peaje '+pesos(v.peaje):''}${v.obs?' · '+v.obs:''}</div>
         <div class="v-det">${goTxt(v)}</div></div>
@@ -392,6 +403,11 @@ function itemViaje(v){
     </div>
     <div class="acciones"><button class="b-edit" onclick="editar(${v.id})">Editar</button><button class="b-del" onclick="borrar(${v.id})">Borrar</button></div>
   </div>`;
+}
+function nombreChofer(v){
+  if(!choferes) return '';
+  const c = v.chofer_id ? choferes.find(c=>c.id===v.chofer_id) : choferes.find(c=>c.tractor===v.tractor && c.activo);
+  return c ? c.nombre.split(' ')[0] : '';
 }
 function renderUltimos(){
   $('ultimos').innerHTML = viajes.slice(0,8).map(itemViaje).join('') || '<p class="nota">Todavía no hay viajes cargados.</p>';

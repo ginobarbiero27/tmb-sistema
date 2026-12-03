@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Choferes</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a}
+  .app{max-width:480px;margin:0 auto;padding:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;background:white;padding:6px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto}
+  .tab{flex:1;padding:8px 6px;border:none;background:transparent;border-radius:8px;font-size:12px;font-weight:500;color:#666;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .tab.active{background:#1E6FAF;color:white}
+  .screen{display:none}.screen.active{display:block}
+  .card{background:white;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .section-title{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+  label{font-size:12px;color:#555;display:block;margin:10px 0 4px;font-weight:500}
+  select,input{width:100%;padding:9px 11px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;background:white;color:#1a1a1a}
+  select:focus,input:focus{outline:none;border-color:#1E6FAF}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filtros select{flex:1;min-width:140px}
+  .fila2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn-primary{width:100%;padding:12px;background:#1E6FAF;color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;margin-top:12px;font-family:inherit}
+  .btn-green{padding:9px 14px;background:#375623;color:white;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
+  .btn-sec{padding:7px 12px;background:white;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit}
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .metric{background:white;border-radius:10px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .metric-label{font-size:11px;color:#888;margin-bottom:4px;font-weight:500}
+  .metric-value{font-size:20px;font-weight:700;color:#1E6FAF}
+  .metric-sub{font-size:11px;color:#999;margin-top:2px}
+  .pos{color:#375623!important}.neg{color:#C00000!important}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;color:#666;font-weight:600;padding:8px 6px;border-bottom:2px solid #eee;text-transform:uppercase;text-align:right;white-space:nowrap}
+  td{padding:7px 6px;border-bottom:1px solid #f3f3f3;text-align:right;white-space:nowrap}
+  th.l,td.l{text-align:left}
+  td.l{white-space:normal}
+  tr.grupo td{text-align:left!important;background:#EBF2FA;color:#1E6FAF;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  tr.sub td{font-weight:700;background:#fafafa}
+  tr.total td{font-weight:700;border-top:2px solid #ddd;font-size:14px}
+  tr.util td{font-weight:700;font-size:15px;background:#EAF3DE;color:#27500A}
+  tr.util.mal td{background:#FCEBEB;color:#7A1A1A}
+  .nota{font-size:12px;color:#888;line-height:1.5}
+  .tag{font-size:10px;padding:1px 6px;border-radius:10px;background:#f0f0f0;color:#666;margin-left:4px;font-weight:600;white-space:nowrap}
+  .tag.auto{background:#EAF4FC;color:#1E6FAF}
+  .tag.rev{background:#FAEEDA;color:#633806}
+  .scroll{overflow-x:auto}
+  #r-tabla{min-width:640px}
+  #r-tabla td.l:first-child{min-width:170px}
+  #c-tabla,#e-tabla{min-width:700px}
+  .lista-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f3f3f3;font-size:13px}
+  .lista-row:last-child{border-bottom:none}
+  .b-del{border:1px solid #C00000;background:#FCEBEB;color:#C00000;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+  .b-edit{border:1px solid #2E75B6;background:#EBF2FA;color:#1E6FAF;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+  .aviso{background:#FAEEDA;border:1px solid #BA7517;color:#633806;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:10px;line-height:1.5}
+  .bar{height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden;min-width:80px}
+  .bar div{height:100%;border-radius:4px}
+  @media (min-width:900px){
+    .app{max-width:1200px;padding:20px}
+    .tabs{max-width:760px}
+    .tab{font-size:13px}
+    .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #screen-novedades.active,#screen-config.active{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start}
+    #screen-novedades .card,#screen-config .card{margin-bottom:0}
+  }
+
+  #l-tabla{min-width:560px}
+  .total-cobrar{display:flex;justify-content:space-between;align-items:center;background:#231F20;color:white;border-radius:10px;padding:14px 16px;margin-top:10px}
+  .total-cobrar strong{font-size:22px}
+  .sin-monto{color:#C00000;font-weight:600}
+  .inp-mini{width:110px;padding:5px 8px;font-size:13px;text-align:right}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" onclick="ver('liquidar',this)">🧾 Liquidar</button>
+    <button class="tab" onclick="ver('resumen',this)">📋 Resumen del mes</button>
+    <button class="tab" onclick="ver('novedades',this)">➕ Adelantos y extras</button>
+    <button class="tab" onclick="ver('config',this)">⚙️ Choferes y montos</button>
+  </div>
+
+  <!-- LIQUIDAR -->
+  <div id="screen-liquidar" class="screen active">
+    <div class="card"><div class="filtros">
+      <select id="l-chofer" onchange="renderLiquidar()"></select>
+      <select id="l-mes" onchange="renderLiquidar()"></select>
+      <button class="btn-green" onclick="reciboPDF()">📄 Recibo PDF</button>
+    </div></div>
+    <div id="l-avisos"></div>
+    <div class="card">
+      <p class="section-title">Viajes del mes</p>
+      <div class="scroll"><table id="l-tabla"></table></div>
+      <p class="nota" style="margin-top:8px">El monto sale de la tabla de montos por destino (⚙️). Si en un viaje corresponde otro monto, cambialo en la columna "A pagar" y apretá Enter: queda guardado solo para ese viaje.</p>
+    </div>
+    <div class="card">
+      <p class="section-title">Adelantos, extras y descuentos</p>
+      <div id="l-novedades"></div>
+      <button class="btn-sec" style="margin-top:8px" onclick="irANovedad()">+ Agregar</button>
+      <div class="total-cobrar"><span>TOTAL A COBRAR</span><strong id="l-total">$0</strong></div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div id="screen-resumen" class="screen">
+    <div class="card"><div class="filtros">
+      <select id="r-mes" onchange="renderResumen()"></select>
+      <button class="btn-green" onclick="exportarResumen()">📥 Excel</button>
+    </div></div>
+    <div class="card"><div class="scroll"><table id="r-tabla" style="min-width:620px"></table></div></div>
+  </div>
+
+  <!-- NOVEDADES -->
+  <div id="screen-novedades" class="screen">
+    <div class="card">
+      <p class="section-title" id="n-titulo">Cargar adelanto, extra o descuento</p>
+      <div class="fila2">
+        <div><label>Chofer</label><select id="n-chofer"></select></div>
+        <div><label>Tipo</label><select id="n-tipo"><option value="adelanto">Adelanto (resta)</option><option value="extra">Extra / desvío (suma)</option><option value="descuento">Descuento (resta)</option></select></div>
+      </div>
+      <div class="fila2">
+        <div><label>Fecha</label><input type="date" id="n-fecha"></div>
+        <div><label>Monto ($)</label><input type="number" id="n-monto" inputmode="decimal"></div>
+      </div>
+      <label>Concepto</label><input type="text" id="n-concepto" placeholder="Ej: Desvío por ruta cortada / Adelanto en efectivo">
+      <label>Se liquida en el mes</label><input type="month" id="n-mes">
+      <button class="btn-primary" id="n-btn" onclick="guardarNovedad()">Agregar</button>
+      <button class="btn-sec" id="n-cancel" style="display:none;width:100%;margin-top:8px" onclick="limpiarNovedad()">Cancelar edición</button>
+    </div>
+    <div class="card">
+      <div class="filtros" style="margin-bottom:8px"><select id="n-filtro-mes" onchange="renderNovedades()"></select><select id="n-filtro-chofer" onchange="renderNovedades()"></select></div>
+      <div id="n-lista"></div>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="screen-config" class="screen">
+    <div>
+      <div class="card">
+        <p class="section-title" id="ch-titulo">Nuevo chofer</p>
+        <label>Nombre y apellido</label><input type="text" id="ch-nombre" placeholder="Ej: Juan Pérez">
+        <label>Tractor habitual</label><select id="ch-tractor"></select>
+        <button class="btn-primary" id="ch-btn" onclick="guardarChofer()">Agregar chofer</button>
+        <button class="btn-sec" id="ch-cancel" style="display:none;width:100%;margin-top:8px" onclick="limpiarChofer()">Cancelar edición</button>
+        <div id="ch-lista" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="section-title">Monto por viaje según destino</p>
+      <p class="nota" style="margin-bottom:8px">Lo que cobra el chofer por cada viaje. Cuando aumente, cargá el nuevo monto con la fecha desde la que rige: los viajes anteriores mantienen el suyo.</p>
+      <div id="t-lista"></div>
+      <div class="fila2" style="margin-top:8px">
+        <div><label>Destino</label><select id="t-destino"></select></div>
+        <div><label>Monto por viaje ($)</label><input type="number" id="t-monto" inputmode="decimal"></div>
+      </div>
+      <label>Desde</label><input type="date" id="t-desde">
+      <button class="btn-primary" onclick="guardarTarifa()">Guardar monto</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
+const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','AI385ZE'];
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const $ = id => document.getElementById(id);
+const num = v => { const n=parseFloat(v); return isNaN(n)?0:n; };
+const pesos = (n,d=0) => (n<0?'-':'')+'$'+Math.abs(Number(n||0)).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nomMes = m => { const [y,mo]=m.split('-'); return MESES[mo-1]+' '+y; };
+const fFecha = f => f ? f.split('-').reverse().join('/') : '';
+const hoyISO = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const TIPOS = { adelanto:{txt:'Adelanto',signo:-1}, extra:{txt:'Extra',signo:1}, descuento:{txt:'Descuento',signo:-1} };
+
+let choferes=[], viajes=[], tarifas=[], novedades=[], destinos=[];
+let editChofer=null, editNovedad=null;
+
+async function cargarTodo(){
+  const r = await Promise.all([
+    sb.from('choferes').select('*').order('nombre'),
+    sb.from('viajes').select('id,fecha,tractor,semi,destino,km_cargados,km_vacios,chofer_id,pago_chofer').order('fecha'),
+    sb.from('chofer_tarifas').select('*').order('destino').order('desde'),
+    sb.from('chofer_novedades').select('*').order('fecha'),
+    sb.from('viajes_destinos').select('nombre').order('nombre')
+  ]);
+  const err = r.find(x=>x.error);
+  if(err){
+    document.querySelector('.app').insertAdjacentHTML('afterbegin','<div class="card" style="border:2px solid #C00000;color:#7A1A1A"><strong>No se pudo leer la base de datos.</strong><br><span class="nota">Si es la primera vez, falta correr 8_liquidacion_choferes.sql en Supabase. Este módulo es solo para administradores. Detalle: '+err.error.message+'</span></div>');
+    return false;
+  }
+  [choferes,viajes,tarifas,novedades,destinos] = r.map(x=>x.data||[]);
+  return true;
+}
+
+/* ── LÓGICA ── */
+// chofer de un viaje: el elegido en el viaje, o el habitual del tractor
+function choferDeViaje(v){
+  if(v.chofer_id) return v.chofer_id;
+  const c = choferes.find(c=>c.tractor===v.tractor && c.activo); return c ? c.id : null;
+}
+function montoTabla(destino, fecha){
+  const t = tarifas.filter(t=>t.destino===destino && t.desde<=fecha).sort((a,b)=>a.desde.localeCompare(b.desde)).pop();
+  return t ? num(t.monto) : null;
+}
+function montoViaje(v){ return v.pago_chofer!=null ? num(v.pago_chofer) : montoTabla(v.destino, v.fecha); }
+function liquidacion(choferId, mes){
+  const vs = viajes.filter(v=>v.fecha.startsWith(mes) && choferDeViaje(v)===choferId);
+  const ns = novedades.filter(n=>n.mes===mes && n.chofer_id===choferId);
+  const totViajes = vs.reduce((a,v)=>a+(montoViaje(v)||0),0);
+  const totNov = ns.reduce((a,n)=>a+TIPOS[n.tipo].signo*num(n.monto),0);
+  return { vs, ns, totViajes, totNov, total: totViajes+totNov, sinMonto: vs.filter(v=>montoViaje(v)==null).length };
+}
+
+/* ── PANTALLAS ── */
+function ver(n,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  $('screen-'+n).classList.add('active'); el.classList.add('active');
+  ({liquidar:renderLiquidar,resumen:renderResumen,novedades:renderNovedades,config:renderConfig})[n]();
+}
+function meses(){ const ms=[...new Set([hoyISO().slice(0,7), ...viajes.map(v=>v.fecha.slice(0,7)), ...novedades.map(n=>n.mes)])].sort().reverse(); return ms; }
+function iniciarSelects(){
+  const opM = meses().map(m=>`<option value="${m}">${nomMes(m)}</option>`).join('');
+  const ultimoConViajes = [...new Set(viajes.map(v=>v.fecha.slice(0,7)))].sort().pop() || hoyISO().slice(0,7);
+  const opC = choferes.filter(c=>c.activo).map(c=>`<option value="${c.id}">${c.nombre}${c.tractor?' ('+c.tractor+')':''}</option>`).join('');
+  const lc=$('l-chofer').value;
+  $('l-chofer').innerHTML = opC || '<option value="">— Cargá los choferes en ⚙️ —</option>';
+  if(lc) $('l-chofer').value=lc;
+  ['l-mes','r-mes'].forEach(id=>{ const v=$(id).value; $(id).innerHTML=opM; $(id).value = v || ultimoConViajes; });
+  $('n-chofer').innerHTML = opC;
+  $('n-filtro-mes').innerHTML = '<option value="">Todos los meses</option>'+opM;
+  $('n-filtro-chofer').innerHTML = '<option value="">Todos los choferes</option>'+opC;
+  $('ch-tractor').innerHTML = '<option value="">— Sin tractor fijo —</option>'+TRACTORES.map(t=>`<option>${t}</option>`).join('');
+  const dests=[...new Set([...destinos.map(d=>d.nombre), ...viajes.map(v=>v.destino)])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  $('t-destino').innerHTML = dests.map(d=>`<option>${d}</option>`).join('');
+  if(!$('n-fecha').value){ $('n-fecha').value=hoyISO(); $('n-mes').value=hoyISO().slice(0,7); }
+  if(!$('t-desde').value) $('t-desde').value=hoyISO();
+}
+
+function renderLiquidar(){
+  const id=num($('l-chofer').value), mes=$('l-mes').value;
+  if(!id){ $('l-tabla').innerHTML='<tr><td class="l nota">Primero cargá los choferes en ⚙️ Choferes y montos.</td></tr>'; $('l-novedades').innerHTML=''; $('l-total').textContent='$0'; $('l-avisos').innerHTML=''; return; }
+  const L=liquidacion(id,mes);
+  const av=[];
+  if(L.sinMonto) av.push(L.sinMonto+' viajes sin monto: falta cargar el monto de ese destino en ⚙️ Choferes y montos, o escribilo a mano en "A pagar".');
+  if(!L.vs.length) av.push('Este chofer no tiene viajes en '+nomMes(mes)+'.');
+  $('l-avisos').innerHTML = av.map(a=>`<div class="aviso">⚠️ ${a}</div>`).join('');
+  $('l-tabla').innerHTML = '<tr><th class="l">Fecha</th><th class="l">Tractor</th><th class="l">Semi</th><th class="l">Destino</th><th>Km</th><th>A pagar</th></tr>' +
+    L.vs.map(v=>{ const m=montoViaje(v), man=v.pago_chofer!=null; return `<tr>
+      <td class="l">${fFecha(v.fecha)}</td><td class="l"><strong>${v.tractor}</strong></td><td class="l">${v.semi||''}</td><td class="l">${v.destino}${v.chofer_id?'':' <span class="tag">habitual</span>'}</td>
+      <td>${(num(v.km_cargados)+num(v.km_vacios)).toLocaleString('es-AR')}</td>
+      <td><input class="inp-mini" type="number" value="${m==null?'':m}" placeholder="sin monto" title="Enter para guardar" onkeydown="if(event.key==='Enter')cambiarPago(${v.id},this.value)" onblur="cambiarPago(${v.id},this.value,true)" style="${man?'border-color:#BA7517;background:#FFF8EC':''}${m==null?'border-color:#C00000':''}"></td></tr>`; }).join('') +
+    `<tr class="sub"><td class="l" colspan="4">${L.vs.length} viajes</td><td></td><td>${pesos(L.totViajes)}</td></tr>`;
+  $('l-novedades').innerHTML = L.ns.length ? L.ns.map(n=>`<div class="lista-row">
+      <div><strong>${TIPOS[n.tipo].txt}</strong> · ${n.concepto}<br><span class="nota">${fFecha(n.fecha)}</span></div>
+      <div style="white-space:nowrap"><strong class="${TIPOS[n.tipo].signo<0?'neg':'pos'}">${TIPOS[n.tipo].signo<0?'-':'+'}${pesos(n.monto)}</strong> <button class="b-del" onclick="borrarNovedad(${n.id})">✕</button></div>
+    </div>`).join('') : '<p class="nota">Sin adelantos ni extras este mes.</p>';
+  $('l-total').textContent = pesos(L.total);
+}
+async function cambiarPago(id, valor, esBlur){
+  const v=viajes.find(x=>x.id===id); if(!v) return;
+  const tabla=montoTabla(v.destino,v.fecha);
+  let nuevo = valor==='' ? null : num(valor);
+  if(nuevo!=null && tabla!=null && nuevo===tabla) nuevo=null;   // igual a la tabla: no hace falta guardarlo aparte
+  if((v.pago_chofer??null)===nuevo) return;
+  const { error } = await sb.from('viajes').update({ pago_chofer:nuevo }).eq('id', id);
+  if(error){ alert('Error: '+error.message); return; }
+  v.pago_chofer = nuevo;
+  if(!esBlur) renderLiquidar(); else setTimeout(renderLiquidar,0);
+}
+function irANovedad(){
+  $('n-chofer').value=$('l-chofer').value; $('n-mes').value=$('l-mes').value;
+  ver('novedades', document.querySelectorAll('.tab')[2]);
+}
+
+function renderResumen(){
+  const mes=$('r-mes').value;
+  const filas=choferes.map(c=>({c,L:liquidacion(c.id,mes)})).filter(x=>x.L.vs.length||x.L.ns.length);
+  const sum=k=>filas.reduce((a,x)=>a+x.L[k],0);
+  const sinAsignar=viajes.filter(v=>v.fecha.startsWith(mes) && !choferDeViaje(v));
+  $('r-tabla').innerHTML='<tr><th class="l">Chofer</th><th class="l">Tractor</th><th>Viajes</th><th>Por viajes</th><th>Extras</th><th>Adelantos y desc.</th><th>Total a cobrar</th><th></th></tr>'+
+    filas.map(({c,L})=>{ const ext=L.ns.filter(n=>n.tipo==='extra').reduce((a,n)=>a+num(n.monto),0); const res=L.totNov-ext; return `<tr>
+      <td class="l"><strong>${c.nombre}</strong></td><td class="l">${c.tractor||''}</td><td>${L.vs.length}${L.sinMonto?' <span class="tag rev">'+L.sinMonto+' sin monto</span>':''}</td>
+      <td>${pesos(L.totViajes)}</td><td class="pos">${ext?'+'+pesos(ext):''}</td><td class="neg">${res?pesos(res):''}</td><td><strong>${pesos(L.total)}</strong></td>
+      <td><button class="b-edit" onclick="$('l-chofer').value=${c.id};$('l-mes').value='${mes}';ver('liquidar',document.querySelector('.tab'))">Ver</button></td></tr>`; }).join('')+
+    `<tr class="total"><td class="l" colspan="2">TOTAL</td><td>${filas.reduce((a,x)=>a+x.L.vs.length,0)}</td><td>${pesos(sum('totViajes'))}</td><td colspan="2">${pesos(sum('totNov'))}</td><td>${pesos(sum('total'))}</td><td></td></tr>`+
+    (sinAsignar.length?`<tr><td class="l nota" colspan="8">⚠️ ${sinAsignar.length} viajes del mes sin chofer: sus tractores (${[...new Set(sinAsignar.map(v=>v.tractor))].join(', ')}) no tienen chofer habitual. Asignalo en ⚙️ o elegí el chofer en el viaje.</td></tr>`:'');
+}
+
+/* ── NOVEDADES ── */
+function renderNovedades(){
+  const fm=$('n-filtro-mes').value, fc=num($('n-filtro-chofer').value);
+  const N=novedades.filter(n=>(!fm||n.mes===fm)&&(!fc||n.chofer_id===fc)).slice().reverse();
+  const nom=id=>(choferes.find(c=>c.id===id)||{nombre:'?'}).nombre;
+  $('n-lista').innerHTML = N.length ? N.map(n=>`<div class="lista-row">
+      <div><strong>${nom(n.chofer_id)}</strong> · ${TIPOS[n.tipo].txt}: ${n.concepto}<br><span class="nota">${fFecha(n.fecha)} · se liquida en ${nomMes(n.mes)}</span></div>
+      <div style="text-align:right;white-space:nowrap"><strong class="${TIPOS[n.tipo].signo<0?'neg':'pos'}">${TIPOS[n.tipo].signo<0?'-':'+'}${pesos(n.monto)}</strong><br>
+        <button class="b-edit" onclick="editarNovedad(${n.id})">Editar</button> <button class="b-del" onclick="borrarNovedad(${n.id})">✕</button></div>
+    </div>`).join('') : '<p class="nota">Sin novedades cargadas.</p>';
+}
+async function guardarNovedad(){
+  const n={ chofer_id:num($('n-chofer').value), tipo:$('n-tipo').value, fecha:$('n-fecha').value||null, monto:num($('n-monto').value), concepto:$('n-concepto').value.trim(), mes:$('n-mes').value };
+  if(!n.chofer_id||!n.monto||!n.concepto||!n.mes){ alert('Completá chofer, monto, concepto y mes.'); return; }
+  const r = editNovedad ? await sb.from('chofer_novedades').update(n).eq('id',editNovedad) : await sb.from('chofer_novedades').insert([n]);
+  if(r.error){ alert('Error: '+r.error.message); return; }
+  await cargarTodo(); limpiarNovedad(); iniciarSelects(); renderNovedades();
+}
+function editarNovedad(id){ const n=novedades.find(x=>x.id===id); if(!n) return; editNovedad=id;
+  $('n-chofer').value=n.chofer_id; $('n-tipo').value=n.tipo; $('n-fecha').value=n.fecha||''; $('n-monto').value=n.monto; $('n-concepto').value=n.concepto; $('n-mes').value=n.mes;
+  $('n-titulo').textContent='Editar novedad'; $('n-btn').textContent='Guardar cambios'; $('n-cancel').style.display='block'; window.scrollTo(0,0); }
+function limpiarNovedad(){ editNovedad=null; $('n-monto').value=''; $('n-concepto').value=''; $('n-titulo').textContent='Cargar adelanto, extra o descuento'; $('n-btn').textContent='Agregar'; $('n-cancel').style.display='none'; }
+async function borrarNovedad(id){ if(!confirm('¿Borrar esta novedad?')) return; const {error}=await sb.from('chofer_novedades').delete().eq('id',id); if(error){alert(error.message);return;} await cargarTodo(); renderNovedades(); renderLiquidar(); }
+
+/* ── CHOFERES Y MONTOS ── */
+function renderConfig(){
+  $('ch-lista').innerHTML = choferes.length ? choferes.map(c=>`<div class="lista-row">
+      <div><strong>${c.nombre}</strong> ${c.tractor?'<span class="tag">'+c.tractor+'</span>':''}${c.activo?'':'<span class="tag rev">inactivo</span>'}</div>
+      <div style="white-space:nowrap"><button class="b-edit" onclick="editarChofer(${c.id})">Editar</button> <button class="b-del" onclick="toggleChofer(${c.id})">${c.activo?'Desactivar':'Activar'}</button></div>
+    </div>`).join('') : '<p class="nota">Todavía no hay choferes.</p>';
+  const ult={}; tarifas.forEach(t=>{ if(t.desde<=hoyISO()) ult[t.destino]=t; });
+  const dests=[...new Set(tarifas.map(t=>t.destino))].sort((a,b)=>a.localeCompare(b));
+  $('t-lista').innerHTML = dests.length ? dests.map(d=>{ const hist=tarifas.filter(t=>t.destino===d).sort((a,b)=>b.desde.localeCompare(a.desde)); return `<div class="lista-row">
+      <div><strong>${d}</strong><br><span class="nota">${hist.map(t=>pesos(t.monto)+' desde '+fFecha(t.desde)).join(' · ')}</span></div>
+      <div style="white-space:nowrap"><strong>${ult[d]?pesos(ult[d].monto):'—'}</strong> <button class="b-del" onclick="borrarTarifa(${hist[0].id})" title="Borrar el último monto">✕</button></div>
+    </div>`; }).join('') : '<p class="nota">Todavía no hay montos cargados.</p>';
+}
+async function guardarChofer(){
+  const c={ nombre:$('ch-nombre').value.trim(), tractor:$('ch-tractor').value||null };
+  if(!c.nombre){ alert('Poné el nombre.'); return; }
+  const r = editChofer ? await sb.from('choferes').update(c).eq('id',editChofer) : await sb.from('choferes').insert([c]);
+  if(r.error){ alert('Error: '+r.error.message); return; }
+  await cargarTodo(); limpiarChofer(); iniciarSelects(); renderConfig();
+}
+function editarChofer(id){ const c=choferes.find(x=>x.id===id); if(!c) return; editChofer=id; $('ch-nombre').value=c.nombre; $('ch-tractor').value=c.tractor||'';
+  $('ch-titulo').textContent='Editar chofer'; $('ch-btn').textContent='Guardar cambios'; $('ch-cancel').style.display='block'; }
+function limpiarChofer(){ editChofer=null; $('ch-nombre').value=''; $('ch-tractor').value=''; $('ch-titulo').textContent='Nuevo chofer'; $('ch-btn').textContent='Agregar chofer'; $('ch-cancel').style.display='none'; }
+async function toggleChofer(id){ const c=choferes.find(x=>x.id===id); if(!confirm((c.activo?'¿Desactivar a ':'¿Activar a ')+c.nombre+'?'+(c.activo?'\n\nSus viajes y liquidaciones anteriores quedan guardados.':''))) return;
+  const {error}=await sb.from('choferes').update({activo:!c.activo}).eq('id',id); if(error){alert(error.message);return;} await cargarTodo(); iniciarSelects(); renderConfig(); }
+async function guardarTarifa(){
+  const t={ destino:$('t-destino').value, monto:num($('t-monto').value), desde:$('t-desde').value };
+  if(!t.destino||!t.monto||!t.desde){ alert('Completá destino, monto y fecha.'); return; }
+  const {error}=await sb.from('chofer_tarifas').insert([t]); if(error){alert(error.message);return;}
+  $('t-monto').value=''; await cargarTodo(); renderConfig();
+}
+async function borrarTarifa(id){ const t=tarifas.find(x=>x.id===id); if(!confirm('¿Borrar el monto de '+pesos(t.monto)+' de '+t.destino+' (desde '+fFecha(t.desde)+')?')) return;
+  const {error}=await sb.from('chofer_tarifas').delete().eq('id',id); if(error){alert(error.message);return;} await cargarTodo(); renderConfig(); }
+
+/* ── RECIBO PDF ── */
+function reciboPDF(){
+  const id=num($('l-chofer').value), mes=$('l-mes').value; if(!id) return;
+  const c=choferes.find(x=>x.id===id), L=liquidacion(id,mes);
+  if(L.sinMonto && !confirm('Hay '+L.sinMonto+' viajes sin monto (van en $0). ¿Generar el recibo igual?')) return;
+  const { jsPDF } = window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'});
+  doc.setFillColor(35,31,32); doc.rect(0,0,210,24,'F');
+  doc.setTextColor(255); doc.setFontSize(16); doc.setFont(undefined,'bold'); doc.text('TMB — BARBIERO S.R.L.',14,15);
+  doc.setFontSize(10); doc.setFont(undefined,'normal'); doc.text('La Pelada, Santa Fe',196,15,{align:'right'});
+  doc.setTextColor(30); doc.setFontSize(14); doc.setFont(undefined,'bold'); doc.text('LIQUIDACIÓN DE VIAJES — '+nomMes(mes).toUpperCase(),14,36);
+  doc.setFontSize(11); doc.setFont(undefined,'normal');
+  doc.text('Chofer: '+c.nombre,14,44); if(c.tractor) doc.text('Tractor habitual: '+c.tractor,196,44,{align:'right'});
+  doc.autoTable({ startY:50,
+    head:[['Fecha','Tractor','Semi','Destino','A pagar']],
+    body:L.vs.map(v=>[fFecha(v.fecha),v.tractor,v.semi||'',v.destino,pesos(montoViaje(v)||0)]),
+    foot:[[{content:L.vs.length+' viajes',colSpan:4},pesos(L.totViajes)]],
+    styles:{fontSize:9,cellPadding:2}, headStyles:{fillColor:[30,111,175]}, footStyles:{fillColor:[235,242,250],textColor:[30,111,175],fontStyle:'bold'},
+    columnStyles:{4:{halign:'right'}} });
+  let y=doc.lastAutoTable.finalY+6;
+  if(L.ns.length){
+    doc.autoTable({ startY:y, head:[['Fecha','Concepto','Tipo','Importe']],
+      body:L.ns.map(n=>[fFecha(n.fecha),n.concepto,TIPOS[n.tipo].txt,(TIPOS[n.tipo].signo<0?'- ':'+ ')+pesos(n.monto)]),
+      styles:{fontSize:9,cellPadding:2}, headStyles:{fillColor:[90,90,90]}, columnStyles:{3:{halign:'right'}} });
+    y=doc.lastAutoTable.finalY+6;
+  }
+  doc.setFillColor(35,31,32); doc.rect(14,y,182,12,'F'); doc.setTextColor(255); doc.setFontSize(12); doc.setFont(undefined,'bold');
+  doc.text('TOTAL A COBRAR',18,y+8); doc.text(pesos(L.total),192,y+8,{align:'right'});
+  doc.setTextColor(30); doc.setFont(undefined,'normal'); doc.setFontSize(10);
+  y=Math.max(y+40, 250);
+  doc.line(24,y,90,y); doc.line(120,y,186,y);
+  doc.text('Firma del chofer',57,y+5,{align:'center'}); doc.text('Aclaración',153,y+5,{align:'center'});
+  doc.setFontSize(8); doc.setTextColor(120); doc.text('Generado el '+new Date().toLocaleDateString('es-AR')+' — TMB',14,290);
+  doc.save('liquidacion_'+c.nombre.replace(/\s+/g,'_')+'_'+mes+'.pdf');
+}
+function exportarResumen(){
+  const mes=$('r-mes').value;
+  const filas=choferes.map(c=>({c,L:liquidacion(c.id,mes)})).filter(x=>x.L.vs.length||x.L.ns.length);
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet([['LIQUIDACIÓN CHOFERES — '+nomMes(mes).toUpperCase()],[],['CHOFER','TRACTOR','VIAJES','POR VIAJES','NOVEDADES','TOTAL A COBRAR'],
+    ...filas.map(({c,L})=>[c.nombre,c.tractor||'',L.vs.length,Math.round(L.totViajes),Math.round(L.totNov),Math.round(L.total)])]);
+  ws['!cols']=[{wch:24},{wch:10},{wch:8},{wch:13},{wch:12},{wch:15}]; XLSX.utils.book_append_sheet(wb,ws,'Resumen');
+  const det=[]; filas.forEach(({c,L})=>{ L.vs.forEach(v=>det.push([c.nombre,fFecha(v.fecha),v.tractor,v.semi||'',v.destino,montoViaje(v)||0])); L.ns.forEach(n=>det.push([c.nombre,fFecha(n.fecha),'','',TIPOS[n.tipo].txt+': '+n.concepto,TIPOS[n.tipo].signo*num(n.monto)])); });
+  const ws2=XLSX.utils.aoa_to_sheet([['CHOFER','FECHA','TRACTOR','SEMI','DESTINO / CONCEPTO','IMPORTE'],...det]);
+  ws2['!cols']=[{wch:24},{wch:11},{wch:10},{wch:10},{wch:34},{wch:12}]; XLSX.utils.book_append_sheet(wb,ws2,'Detalle');
+  XLSX.writeFile(wb,'liquidacion_choferes_'+mes+'.xlsx');
+}
+
+(async()=>{ if(!await cargarTodo()) return; iniciarSelects(); renderLiquidar(); })();
+</script>
+<script>if(window.self===window.top){ location.replace('index.html'); }</script>
+</body>
+</html>

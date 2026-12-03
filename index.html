@@ -63,6 +63,10 @@
     .menu button.activo span:last-child{font-weight:700}
     .menu button.activo .ico{transform:scale(1.1)}
     .menu .marca{display:none}
+    .menu button.extra{display:none}
+    .mas-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .mas-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border:1px solid #e5e5e5;border-radius:12px;background:white;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;color:#231F20}
+    .mas-grid .ico{font-size:28px}
   }
   /* PC: menu al costado */
   @media (min-width: 900px){
@@ -74,6 +78,7 @@
     .menu button.activo{background:#EAF4FC;color:#1E6FAF;font-weight:600;box-shadow:inset 3px 0 0 #459CDB}
     .menu .ico{font-size:18px;width:22px;text-align:center}
     .menu .sep{flex:1}
+    .menu button.btn-mas{display:none}
     .contenido{grid-row:2}
   }
   .err{color:#C00000;font-size:13px;margin-top:10px;min-height:18px}
@@ -151,6 +156,10 @@
       </div>
     </div>
 
+    <div class="panel" id="panel-mas">
+      <div class="card"><div class="mas-grid" id="mas-grid"></div></div>
+    </div>
+
     <div class="panel" id="panel-cuenta">
       <div class="card">
         <p class="section-title">Mi cuenta</p>
@@ -183,6 +192,7 @@ const MODULOS = [
   { id:'viajes',      nombre:'Viajes',      ico:'🚛', archivo:'viajes.html',      desc:'Viajes de cerdos: km, tarifa, lavados y peajes' },
   { id:'rendimiento', nombre:'Rendimiento', ico:'📊', archivo:'rendimiento.html', desc:'Km por litro de cada camión (usa datos de Combustible)' },
   { id:'costos',      nombre:'Costos',      ico:'💰', archivo:'costos.html',      desc:'Costo y resultado por equipo y mes (solo administradores)', soloAdmin:true },
+  { id:'choferes',    nombre:'Choferes',    ico:'👷', archivo:'choferes.html',    desc:'Liquidación mensual de viajes, adelantos y extras (solo administradores)', soloAdmin:true },
 ];
 const USER_KEYS = ['comb_user','taller_user','stock_user','sis_user'];
 const $ = id => document.getElementById(id);
@@ -250,16 +260,25 @@ function armarMenu(){
   let extra = '<div class="sep"></div>';
   if(perfil.rol==='admin') extra += `<button data-id="usuarios" onclick="abrir('usuarios')"><span class="ico">👥</span><span>Usuarios</span></button>`;
   if(perfil.rol!=='chofer') extra += `<button data-id="modulos" onclick="abrir('modulos')"><span class="ico">⚙️</span><span>Módulos</span></button>`;
-  $('menu').innerHTML = items.map(m=>
-    `<button data-id="${m.id}" onclick="abrir('${m.id}')"><span class="ico">${m.ico}</span><span>${m.nombre}</span></button>`
-  ).join('') + extra;
+  // En el celular entran 4 módulos abajo; el resto va en "Más"
+  const MAX_CEL = 4, sobran = items.length + (perfil.rol==='admin'?1:0) + (perfil.rol!=='chofer'?1:0) > MAX_CEL+1;
+  $('menu').innerHTML = items.map((m,i)=>
+    `<button data-id="${m.id}" class="${sobran&&i>=MAX_CEL?'extra':''}" onclick="abrir('${m.id}')"><span class="ico">${m.ico}</span><span>${m.nombre}</span></button>`
+  ).join('') + extra.replace(/<button data-id="(usuarios|modulos)"/g, sobran?'<button class="extra" data-id="$1"':'<button data-id="$1"')
+   + (sobran?`<button class="btn-mas" data-id="mas" onclick="abrir('mas')"><span class="ico">☰</span><span>Más</span></button>`:'');
+  if(sobran) $('mas-grid').innerHTML = [...items.slice(MAX_CEL).map(m=>({id:m.id,ico:m.ico,nombre:m.nombre})),
+      ...(perfil.rol==='admin'?[{id:'usuarios',ico:'👥',nombre:'Usuarios'}]:[]), ...(perfil.rol!=='chofer'?[{id:'modulos',ico:'⚙️',nombre:'Módulos'}]:[])]
+    .map(m=>`<button onclick="abrir('${m.id}')"><span class="ico">${m.ico}</span>${m.nombre}</button>`).join('');
   // un chofer con un solo módulo no necesita menú
   $('menu').style.display = (perfil.rol==='chofer' && items.length<=1) ? 'none' : '';
   marcarMenu();
 }
-function marcarMenu(){ document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('activo', b.dataset.id===actual)); }
+function marcarMenu(){
+  const enMas = [...document.querySelectorAll('#menu button.extra')].some(b=>b.dataset.id===actual);
+  document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('activo', b.dataset.id===actual || (b.dataset.id==='mas' && (enMas||actual==='mas'))));
+}
 
-const PANELES = { modulos:'Módulos', usuarios:'Usuarios', cuenta:'Mi cuenta' };
+const PANELES = { modulos:'Módulos', usuarios:'Usuarios', cuenta:'Mi cuenta', mas:'Más' };
 function abrir(id){
   if(!PANELES[id] && !permitidos().includes(id)) return;
   if(id==='usuarios' && perfil.rol!=='admin') return;
