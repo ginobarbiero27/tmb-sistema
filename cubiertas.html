@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Cubiertas</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a}
+.app{max-width:480px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;background:#fff;padding:6px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto}
+.tab{flex:1;padding:8px 6px;border:none;background:transparent;border-radius:8px;font-size:12px;font-weight:500;color:#666;cursor:pointer;font-family:inherit;white-space:nowrap}
+.tab.active{background:#1E6FAF;color:#fff}
+.badge-n{background:#E24B4A;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px}
+.screen{display:none}.screen.active{display:block}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.section-title{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+label{font-size:12px;color:#555;display:block;margin:10px 0 4px;font-weight:600}
+select,input,textarea{width:100%;padding:9px 11px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:#1a1a1a}
+select:focus,input:focus{outline:none;border-color:#1E6FAF}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{padding:11px;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-primary{width:100%;background:#1E6FAF;color:#fff;margin-top:12px}
+.btn-sec{padding:7px 12px;background:#fff;color:#1E6FAF;border:1.5px solid #1E6FAF;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-red{background:#C00000;color:#fff}
+.nota{font-size:12px;color:#888;line-height:1.5}
+.tag{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap}
+.t-nueva{background:#EAF3DE;color:#27500A}.t-recap{background:#FAEEDA;color:#633806}.t-usada{background:#f0f0f0;color:#555}
+.solo-admin{display:none}.admin .solo-admin{display:block}
+/* alertas */
+.al-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.al-m{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:5px solid #ccc}
+.al-m b{font-size:24px;display:block}.al-m span{font-size:11px;color:#666}
+.al-m.r{border-color:#E24B4A}.al-m.r b{color:#C00000}.al-m.a{border-color:#EF9F27}.al-m.a b{color:#BA7517}.al-m.v{border-color:#639922}.al-m.v b{color:#3B6D11}
+.al{display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #f0f0f0}
+.al:last-child{border-bottom:none}
+.al .dot{width:6px;align-self:stretch;border-radius:3px}
+.al .cam{font-weight:700;font-size:14px}.al .cam span{font-weight:400;color:#888;font-size:11px;margin-left:4px}
+.al .pos{font-size:13px;margin-top:2px}.al .sub{font-size:11px;color:#888;margin-top:2px}
+.bar{height:7px;background:#f0f0f0;border-radius:4px;margin-top:6px;overflow:hidden;max-width:260px}.bar div{height:100%;border-radius:4px}
+.al .est{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+.al .est a{display:block;font-size:11px;font-weight:600;color:#1E6FAF;cursor:pointer;margin-top:4px}
+/* camión */
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.head select{width:auto;min-width:130px}
+.sw{margin-left:auto;display:flex;background:#f0f0f0;border-radius:10px;padding:4px}
+.sw button{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;color:#666;border:none;background:transparent;cursor:pointer;font-family:inherit}
+.sw .on{background:#231F20;color:#fff}
+.kmref{font-size:12px;color:#888;width:100%}
+.truck{position:relative;margin:4px auto 0;max-width:560px}
+.chasis{position:absolute;left:50%;transform:translateX(-50%);width:14px;background:#ddd;border-radius:6px;top:40px;bottom:6px}
+.cab{margin:0 auto 4px;width:150px;height:40px;background:#231F20;border-radius:14px 14px 6px 6px;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;letter-spacing:.05em;position:relative;z-index:1;white-space:nowrap}
+.cab.semi{background:#5F5E5A}
+.eje{position:relative;display:grid;grid-template-columns:1fr 120px 1fr;align-items:center;margin:20px 0;z-index:1}
+.eje .barra{position:absolute;left:6%;right:6%;top:50%;height:4px;background:#d2d2d2;border-radius:2px;z-index:-1}
+.lado{display:flex;gap:6px}.lado.izq{justify-content:flex-end}.lado.der{justify-content:flex-start}
+.nom{text-align:center;font-size:11px;font-weight:700;color:#555;background:#fff;border:1px solid #e5e5e5;border-radius:20px;padding:4px 0;margin:0 12px}
+.c{width:84px;height:72px;border-radius:9px;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;font-size:10px;position:relative;cursor:pointer;user-select:none;
+  background:repeating-linear-gradient(0deg,#2b2b2b 0 6px,#353535 6px 8px)}
+.c b{font-size:12px}.c i{font-style:normal;opacity:.75;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c .lb{position:absolute;top:-15px;font-size:9px;color:#888;font-weight:600;white-space:nowrap}
+.c.vacia{background:#fff;border:2px dashed #c4c4c4;color:#aaa}
+.c.target{border:2px dashed #1E6FAF;background:#EAF4FC;color:#1E6FAF}
+.c.sel{outline:3px solid #1E6FAF;outline-offset:2px}
+.c.rojo{box-shadow:0 0 0 3px #E24B4A}.c.amar{box-shadow:0 0 0 3px #EF9F27}
+.c .rc{position:absolute;right:4px;bottom:3px;background:#BA7517;color:#fff;font-size:8px;padding:1px 4px;border-radius:6px}
+.lados{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-top:4px}
+.aux{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px}
+.aux span{font-size:11px;font-weight:700;color:#555}
+.banner{background:#1E6FAF;color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:none;align-items:center;gap:10px}
+.banner.show{display:flex}.banner button{margin-left:auto;background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer}
+.acc-sel{display:none;gap:8px;margin-top:12px}.acc-sel.show{display:flex}
+.acc-sel button{flex:1}
+/* stock lateral */
+.it{display:flex;align-items:center;gap:10px;border:1px solid #e5e5e5;border-radius:10px;padding:9px 10px;margin-bottom:7px;background:#fff;cursor:pointer}
+.it.sel{border:2px solid #1E6FAF;background:#EAF4FC}
+.it .mini{width:24px;height:32px;border-radius:5px;background:repeating-linear-gradient(0deg,#2b2b2b 0 5px,#3a3a3a 5px 7px);flex:none}
+.it .tx{flex:1;font-size:12px;color:#666;min-width:0}.it .tx b{display:block;font-size:13px;color:#1a1a1a}
+.zona{margin-top:10px;border:2px dashed #E24B4A;border-radius:10px;padding:14px;text-align:center;color:#A32D2D;font-size:12px;font-weight:600;background:#FCEBEB;cursor:pointer}
+.zona span{display:block;font-weight:400;font-size:11px;margin-top:3px}
+.zona.stockz{border-color:#1E6FAF;background:#EAF4FC;color:#1E6FAF;display:none}
+.zona.over{filter:brightness(.93)}
+.filt{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.filt button{font-size:11px;padding:4px 10px;border-radius:20px;background:#f0f0f0;color:#555;font-weight:600;border:none;cursor:pointer;font-family:inherit}.filt .on{background:#1E6FAF;color:#fff}
+.lista-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #f3f3f3;font-size:13px}
+.lista-row:last-child{border-bottom:none}
+.b-edit{border:1px solid #2E75B6;background:#EBF2FA;color:#1E6FAF;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+.b-del{border:1px solid #C00000;background:#FCEBEB;color:#C00000;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+/* historial */
+.tl{border-left:2px solid #e5e5e5;margin-left:6px;padding-left:14px}
+.tl .ev{position:relative;padding:8px 0}
+.tl .ev::before{content:'';position:absolute;left:-21px;top:13px;width:12px;height:12px;border-radius:50%;background:#1E6FAF;border:2px solid #fff;box-shadow:0 0 0 1px #ccc}
+.tl .ev.descarte::before{background:#E24B4A}.tl .ev.retiro::before{background:#888}.tl .ev.alta::before{background:#3B6D11}
+.tl .ev b{font-size:13px}.tl .ev div{font-size:12px;color:#666;margin-top:2px}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.ov.show{display:flex}
+.md{background:#fff;border-radius:14px;width:100%;max-width:440px;padding:18px;max-height:92vh;overflow:auto}
+.md h4{font-size:16px;margin-bottom:3px}.md .pz{font-size:13px;color:#666;margin-bottom:12px}
+.mv{display:flex;align-items:center;gap:10px;background:#f6f6f6;border-radius:10px;padding:10px;font-size:13px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:12px;padding:6px 10px;border-radius:20px;border:1px solid #ddd;color:#555;background:#fff;cursor:pointer;font-family:inherit}
+.chips .on{background:#FCEBEB;border-color:#E24B4A;color:#A32D2D;font-weight:700}
+.dest{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dest button{border:1px solid #ddd;border-radius:9px;padding:10px;font-size:13px;color:#555;background:#fff;cursor:pointer;font-family:inherit}
+.dest .on{border:2px solid #1E6FAF;color:#1E6FAF;font-weight:700;background:#EAF4FC}.dest .on.d{border-color:#E24B4A;color:#A32D2D;background:#FCEBEB}
+.aviso-r{background:#EAF4FC;border-radius:8px;padding:8px 10px;font-size:12px;color:#0C447C;margin-top:8px}
+.foto{display:flex;gap:10px;align-items:center;margin-top:4px}
+.foto img{width:74px;height:74px;object-fit:cover;border-radius:8px}
+.foto label.add{width:74px;height:74px;border-radius:8px;border:2px dashed #bbb;color:#888;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;margin:0;cursor:pointer;font-weight:500}
+.md .bt{display:flex;gap:8px;margin-top:16px}.md .bt button{flex:1}
+.err{color:#C00000;font-size:12px;margin-top:8px;min-height:16px}
+@media (min-width:900px){
+  .app{max-width:1200px;padding:20px}
+  .tabs{max-width:760px}.tab{font-size:13px}
+  #screen-camiones.active{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  #screen-camiones .card{margin-bottom:0}
+  #screen-stock.active{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:14px;align-items:start}
+  #screen-stock .card{margin-bottom:0}
+  .al-res{gap:12px}
+  .lista-cel{display:none}
+}
+@media (max-width:899px){
+  .c{width:58px;height:60px;font-size:8px}.c b{font-size:10px}.c i{max-width:54px}
+  .eje{grid-template-columns:1fr 84px 1fr}.nom{margin:0 4px;font-size:9px}.lado{gap:3px}.cab{width:130px;font-size:10px}
+  .sw{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" onclick="ver('alertas',this)">🔔 Alertas<span class="badge-n" id="n-alertas" style="display:none"></span></button>
+    <button class="tab" onclick="ver('camiones',this)">🚛 Camiones</button>
+    <button class="tab" onclick="ver('stock',this)">📦 Stock</button>
+    <button class="tab" onclick="ver('historial',this)">📜 Historial</button>
+    <button class="tab" onclick="ver('descarte',this)">🗑️ Descarte</button>
+  </div>
+
+  <!-- ALERTAS -->
+  <div id="screen-alertas" class="screen active">
+    <div class="al-res">
+      <div class="al-m r"><b id="a-r">0</b><span>Para rotar ya</span></div>
+      <div class="al-m a"><b id="a-a">0</b><span>Próximas (menos de 5.000 km)</span></div>
+      <div class="al-m v"><b id="a-v">0</b><span>En orden</span></div>
+    </div>
+    <div class="card"><div id="a-lista"></div></div>
+    <p class="nota">Tractor: km del camión (último dato entre cargas de gas oil y movimientos de cubiertas) menos el km de cuando se colocó o rotó. Semi: km que hizo ese semi en Viajes desde la fecha de colocación o rotación.</p>
+  </div>
+
+  <!-- CAMIONES -->
+  <div id="screen-camiones" class="screen">
+    <div>
+      <div class="banner" id="banner"><span id="banner-txt"></span><button onclick="deseleccionar()">Cancelar</button></div>
+      <div class="card">
+        <div class="head">
+          <select id="u-tractor" onchange="vista='T';render()"></select>
+          <select id="u-semi" onchange="vista='S';render()" style="display:none"></select>
+          <div class="sw"><button id="b-t" class="on" onclick="vista='T';render()">Tractor</button><button id="b-s" onclick="vista='S';render()">Semi</button></div>
+          <div class="kmref" id="kmref"></div>
+        </div>
+        <div class="truck" id="truck"></div>
+        <div class="lados"><span>◀ Lado chofer</span><span>Lado banquina ▶</span></div>
+        <div class="acc-sel" id="acc-sel">
+          <button class="btn btn-sec" onclick="abrirSacar('stock')">📦 Sacar al stock</button>
+          <button class="btn" style="background:#FCEBEB;color:#A32D2D;border:1.5px solid #E24B4A" onclick="abrirSacar('descarte')">🗑️ Descarte</button>
+          <button class="btn btn-sec" onclick="verHistorialSel()">📜 Historial</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="stock-lateral">
+      <p class="section-title" id="sl-tit">Stock en depósito</p>
+      <input id="sl-buscar" placeholder="🔍 Buscar por N° de serie o marca" oninput="renderStockLateral()">
+      <div id="sl-lista" style="margin-top:8px;max-height:420px;overflow:auto"></div>
+      <div class="zona stockz" id="z-stock" onclick="abrirSacar('stock')">📦 Soltá acá para sacarla al STOCK<span>La cubierta sigue sirviendo</span></div>
+      <div class="zona" id="z-desc" onclick="abrirSacar('descarte')">🗑️ Soltá acá para DESCARTE<span>Rota o fin de vida útil — queda guardada</span></div>
+      <p class="nota" style="margin-top:8px;text-align:center">Arrastrá (o tocá) una cubierta del stock y después una posición vacía para colocar. Entre posiciones = rotación.</p>
+    </div>
+  </div>
+
+  <!-- STOCK -->
+  <div id="screen-stock" class="screen">
+    <div class="card">
+      <p class="section-title" id="f-tit">Alta de cubierta</p>
+      <div class="fila2">
+        <div><label>N° de serie *</label><input id="f-serie" placeholder="Ej: FT-6001"></div>
+        <div><label>Marca</label><input id="f-marca" placeholder="Ej: Fate"></div>
+      </div>
+      <div class="fila2">
+        <div><label>Modelo</label><input id="f-modelo" placeholder="Ej: Sentiva"></div>
+        <div><label>Medida</label><input id="f-medida" placeholder="Ej: 295/80 R22.5"></div>
+      </div>
+      <label>Proveedor</label><input id="f-prov" placeholder="Ej: Neumáticos Rafaela">
+      <div class="fila2">
+        <div><label>N° de recapado</label><input id="f-recap" type="number" value="0" min="0"></div>
+        <div><label>Fecha del recapado</label><input id="f-frecap" type="date"></div>
+      </div>
+      <div class="solo-admin"><label>Precio ($) <span style="font-weight:400;color:#888">— solo administradores</span></label><input id="f-precio" type="number" inputmode="decimal"></div>
+      <label>Observación</label><input id="f-obs" placeholder="Opcional">
+      <div class="err" id="f-err"></div>
+      <button class="btn btn-primary" id="f-btn" onclick="guardarCubierta()">Agregar al stock</button>
+      <button class="btn-sec" id="f-cancel" style="display:none;width:100%;margin-top:8px" onclick="limpiarForm()">Cancelar edición</button>
+    </div>
+    <div class="card">
+      <p class="section-title" id="st-tit">Stock</p>
+      <input id="st-buscar" placeholder="🔍 Buscar por N° de serie, marca o proveedor" oninput="renderStock()">
+      <div class="filt" id="st-filt">
+        <button class="on" data-f="stock" onclick="filtroStock(this)">En depósito</button>
+        <button data-f="colocada" onclick="filtroStock(this)">Colocadas</button>
+        <button data-f="todas" onclick="filtroStock(this)">Todas</button>
+      </div>
+      <div id="st-lista"></div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div id="screen-historial" class="screen">
+    <div class="card"><input id="h-buscar" placeholder="🔍 N° de serie de la cubierta" oninput="renderHistorial()"></div>
+    <div id="h-res"></div>
+  </div>
+
+  <!-- DESCARTE -->
+  <div id="screen-descarte" class="screen">
+    <div class="card">
+      <p class="section-title" id="d-tit">Cubiertas en descarte</p>
+      <div id="d-lista"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov"><div class="md" id="md"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
+const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','AI385ZE'];
+const SEMIS = ['AF410OZ','AF505BN','AH139PO','AI080DL','AC877SB','AC007MG','NSN381','AI129JC','IQP194'];
+const AMARILLO = 5000;
+const esAdmin = localStorage.getItem('tmb_rol')==='admin';
+if(esAdmin) document.body.classList.add('admin');
+const usuario = localStorage.getItem('sis_user') || '';
+const $ = id => document.getElementById(id);
+const num = v => { const n=parseFloat(v); return isNaN(n)?0:n; };
+const mil = n => Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:0});
+const pesos = n => '$'+Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:0});
+const fFecha = f => f ? f.slice(0,10).split('-').reverse().join('/') : '';
+const hoyISO = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const pat = u => (u||'').toUpperCase().replace(/\s+/g,'');
+
+/* ── POSICIONES ── */
+const EJES = {
+  T: [ {k:'DIR', n:'DIRECCIÓN', dual:false}, {k:'TRA', n:'TRACCIÓN', dual:true}, {k:'3E', n:'3ER EJE', dual:true} ],
+  S: [ {k:'LEV', n:'LEVANTA EJE', dual:true}, {k:'2E', n:'2DO EJE', dual:true}, {k:'3E', n:'3ER EJE', dual:true} ]
+};
+const NOMEJE = { DIR:'Dirección', TRA:'Tracción', '3E':'3er eje', LEV:'Levanta eje', '2E':'2do eje', AUX:'Auxilio' };
+function nombrePos(code){
+  if(!code) return '';
+  const p=code.split('-'); if(p[1]==='AUX') return 'Auxilio';
+  return [NOMEJE[p[1]], p[2]==='CH'?'Chofer':'Banquina', p[3]?(p[3]==='AF'?'Afuera':'Adentro'):null].filter(Boolean).join(' · ');
+}
+const esSemiPos = code => (code||'').startsWith('S-');
+
+let cubiertas=[], movs=[], cargasKm={}, semiKm=[], semiDeTractor={}, precios=[];
+let vista='T', sel=null, filtroSt='stock';
+
+async function cargarTodo(){
+  const r = await Promise.all([
+    sb.from('cubiertas').select('*').order('serie'),
+    sb.from('cubiertas_mov').select('*').order('fecha').order('id'),
+    sb.from('cargas').select('unidad,km,fecha').gt('km',0),
+    sb.rpc('cubiertas_km_semis'),
+    sb.from('viajes').select('tractor,semi,fecha').order('fecha',{ascending:false}).limit(500),
+    esAdmin ? sb.from('cubiertas_precios').select('*').order('fecha') : Promise.resolve({data:[]})
+  ]);
+  if(r[0].error){
+    document.querySelector('.app').insertAdjacentHTML('afterbegin','<div class="card" style="border:2px solid #C00000;color:#7A1A1A"><strong>No se pudo leer la base de datos.</strong><br><span class="nota">Si es la primera vez, falta correr 9_cubiertas.sql en Supabase. Detalle: '+r[0].error.message+'</span></div>');
+    return false;
+  }
+  cubiertas=r[0].data||[]; movs=r[1].data||[];
+  cargasKm={}; (r[2].data||[]).forEach(c=>{ const u=pat(c.unidad); if(!cargasKm[u]||num(c.km)>cargasKm[u].km) cargasKm[u]={km:num(c.km),fecha:c.fecha,origen:'carga de gas oil'}; });
+  movs.forEach(m=>{ if(m.unidad && !esSemiPos(m.posicion) && num(m.km)>0){ const u=m.unidad; if(!cargasKm[u]||num(m.km)>cargasKm[u].km) cargasKm[u]={km:num(m.km),fecha:m.fecha,origen:'movimiento de cubiertas'}; } });
+  semiKm = r[3].error ? [] : (r[3].data||[]);
+  semiDeTractor={}; (r[4].data||[]).forEach(v=>{ if(v.semi && !semiDeTractor[v.tractor]) semiDeTractor[v.tractor]=v.semi; });
+  precios=r[5].data||[];
+  return true;
+}
+
+/* ── ALERTAS ── */
+function recorrido(c){
+  if(c.estado!=='colocada' || !c.rotar_cada) return null;
+  if(esSemiPos(c.posicion)){
+    if(!c.fecha_mov) return null;
+    return semiKm.filter(s=>s.semi===c.unidad && s.fecha>=c.fecha_mov).reduce((a,s)=>a+num(s.km),0);
+  }
+  const act=cargasKm[c.unidad]; if(!act || c.km_mov==null) return null;
+  return Math.max(0, act.km-num(c.km_mov));
+}
+function estadoAlerta(c){
+  const rec=recorrido(c); if(rec==null) return null;
+  const falta=num(c.rotar_cada)-rec;
+  return { rec, falta, nivel: falta<=0?'rojo':falta<AMARILLO?'amar':'verde' };
+}
+function renderAlertas(){
+  const col=cubiertas.filter(c=>c.estado==='colocada').map(c=>({c,e:estadoAlerta(c)}));
+  const r=col.filter(x=>x.e&&x.e.nivel==='rojo'), a=col.filter(x=>x.e&&x.e.nivel==='amar'), v=col.filter(x=>x.e&&x.e.nivel==='verde');
+  const sinDato=col.filter(x=>!x.e).length;
+  $('a-r').textContent=r.length; $('a-a').textContent=a.length; $('a-v').textContent=v.length;
+  const n=r.length+a.length; $('n-alertas').textContent=n; $('n-alertas').style.display=n?'':'none';
+  const lista=[...r,...a].sort((x,y)=>x.e.falta-y.e.falta);
+  $('a-lista').innerHTML = (lista.length ? lista.map(({c,e})=>{ const col=e.nivel==='rojo'?'#E24B4A':'#EF9F27', pct=Math.min(100,e.rec/num(c.rotar_cada)*100);
+    return `<div class="al"><div class="dot" style="background:${col}"></div>
+      <div><div class="cam">${c.unidad}<span>${esSemiPos(c.posicion)?'Semi':'Tractor'}</span></div>
+        <div class="pos">${nombrePos(c.posicion)}</div>
+        <div class="sub">${c.serie} · ${c.marca||''}${c.recapados?' R'+c.recapados:''} · desde ${fFecha(c.fecha_mov)}</div>
+        <div class="sub">${mil(e.rec)} de ${mil(c.rotar_cada)} km</div><div class="bar"><div style="width:${pct}%;background:${col}"></div></div></div>
+      <div class="est" style="color:${e.nivel==='rojo'?'#C00000':'#BA7517'}">${e.falta<=0?'PASADA '+mil(-e.falta)+' km':'Faltan '+mil(e.falta)+' km'}<a onclick="irACamion('${c.unidad}','${esSemiPos(c.posicion)?'S':'T'}')">Ver en el camión →</a></div></div>`; }).join('')
+    : '<p class="nota" style="text-align:center;padding:12px">✅ No hay cubiertas para rotar ni próximas.</p>')
+    + (sinDato?`<p class="nota" style="margin-top:8px">${sinDato} cubiertas colocadas sin dato de próxima rotación o de km: no generan alerta.</p>`:'');
+}
+function irACamion(u,v){
+  vista=v; if(v==='T') $('u-tractor').value=u; else $('u-semi').value=u;
+  ver('camiones', document.querySelectorAll('.tab')[1]);
+}
+
+/* ── CAMIÓN ── */
+function iniciarSelects(){
+  $('u-tractor').innerHTML=TRACTORES.map(t=>`<option>${t}</option>`).join('');
+  const semis=[...new Set([...SEMIS, ...cubiertas.filter(c=>esSemiPos(c.posicion)).map(c=>c.unidad)])];
+  $('u-semi').innerHTML=semis.map(s=>`<option>${s}</option>`).join('');
+  const ult=localStorage.getItem('cub_tractor'); if(ult && TRACTORES.includes(ult)) $('u-tractor').value=ult;
+}
+function unidadActual(){ return vista==='T' ? $('u-tractor').value : $('u-semi').value; }
+function cubEn(unidad,pos){ return cubiertas.find(c=>c.estado==='colocada' && c.unidad===unidad && c.posicion===pos); }
+function slot(unidad,code,lb){
+  const c=cubEn(unidad,code), e=c?estadoAlerta(c):null;
+  const isSel = sel && sel.tipo==='pos' && sel.unidad===unidad && sel.pos===code;
+  const target = sel && !c && !(sel.tipo==='pos' && sel.unidad===unidad && sel.pos===code);
+  const cls = c ? ('c'+(isSel?' sel':'')+(e&&e.nivel==='rojo'?' rojo':e&&e.nivel==='amar'?' amar':'')) : ('c vacia'+(target?' target':''));
+  const attrs=`data-u="${unidad}" data-p="${code}" onclick="clickPos('${unidad}','${code}')" ondragover="event.preventDefault()" ondrop="event.preventDefault();clickPos('${unidad}','${code}')"`+(c?` draggable="true" ondragstart="dragPos('${unidad}','${code}')"`:'');
+  return `<div class="${cls}" ${attrs}><span class="lb">${lb||''}</span>${c?`<b>${c.serie}</b><i>${c.marca||''}</i>${c.recapados?'<span class="rc">R'+c.recapados+'</span>':''}`:(target?'Soltá acá':'vacía')}</div>`;
+}
+function render(){
+  $('b-t').classList.toggle('on',vista==='T'); $('b-s').classList.toggle('on',vista==='S');
+  $('u-tractor').style.display=vista==='T'?'':'none'; $('u-semi').style.display=vista==='S'?'':'none';
+  if(vista==='T') try{ localStorage.setItem('cub_tractor',$('u-tractor').value); }catch(e){}
+  if(vista==='S' && !$('u-semi').dataset.tocado){ const s=semiDeTractor[$('u-tractor').value]; if(s) $('u-semi').value=s; }
+  $('b-s').textContent = 'Semi'+(semiDeTractor[$('u-tractor').value]?' '+semiDeTractor[$('u-tractor').value]:'');
+  const u=unidadActual(), pre=vista;
+  let h='<div class="chasis"></div><div class="cab'+(vista==='S'?' semi':'')+'">'+(vista==='T'?'FRENTE · ':'PERNO · ')+u+'</div>';
+  EJES[vista].forEach(e=>{
+    const code=(lado,pos)=>`${pre}-${e.k}-${lado}`+(pos?'-'+pos:'');
+    const izq = e.dual ? slot(u,code('CH','AF'),'Afuera')+slot(u,code('CH','AD'),'Adentro') : slot(u,code('CH'),'');
+    const der = e.dual ? slot(u,code('BA','AD'),'Adentro')+slot(u,code('BA','AF'),'Afuera') : slot(u,code('BA'),'');
+    h+=`<div class="eje"><div class="barra"></div><div class="lado izq">${izq}</div><div class="nom">${e.n}</div><div class="lado der">${der}</div></div>`;
+  });
+  if(vista==='S') h+=`<div class="aux"><span>AUXILIO</span>${slot(u,'S-AUX','')}</div>`;
+  $('truck').innerHTML=h;
+  const k=cargasKm[$('u-tractor').value];
+  $('kmref').textContent = vista==='T' ? (k?`Último km conocido: ${mil(k.km)} (${k.origen}, ${fFecha(k.fecha)})`:'Sin km registrado para este tractor') : 'Las cubiertas del semi cuentan los km de los viajes que hizo el semi.';
+  // banner / acciones
+  const sc = sel && sel.tipo==='stock' ? cubiertas.find(c=>c.id===sel.id) : sel ? cubEn(sel.unidad,sel.pos) : null;
+  $('banner').classList.toggle('show',!!sel);
+  $('banner-txt').innerHTML = !sel ? '' : sel.tipo==='stock' ? `✋ Elegiste <b>${sc?sc.serie:''}</b> del stock. Tocá una posición vacía para colocarla.` : `✋ Elegiste <b>${sc?sc.serie:''}</b> (${sel.unidad} · ${nombrePos(sel.pos)}). Tocá otra posición para rotar, o sacala.`;
+  $('acc-sel').classList.toggle('show', !!sel && sel.tipo==='pos');
+  $('z-stock').style.display = sel && sel.tipo==='pos' ? 'block' : 'none';
+  renderStockLateral();
+}
+function renderStockLateral(){
+  const q=($('sl-buscar').value||'').toLowerCase();
+  const st=cubiertas.filter(c=>c.estado==='stock' && (!q || (c.serie+' '+(c.marca||'')+' '+(c.modelo||'')).toLowerCase().includes(q)));
+  $('sl-tit').textContent='Stock en depósito · '+cubiertas.filter(c=>c.estado==='stock').length+' cubiertas';
+  $('sl-lista').innerHTML = st.length ? st.map(c=>`<div class="it${sel&&sel.tipo==='stock'&&sel.id===c.id?' sel':''}" draggable="true" ondragstart="sel={tipo:'stock',id:${c.id}}" onclick="clickStock(${c.id})">
+      <div class="mini"></div><div class="tx"><b>${c.serie}</b>${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}</div>${tagCond(c)}</div>`).join('') : '<p class="nota">No hay cubiertas en depósito. Cargalas en 📦 Stock.</p>';
+}
+function tagCond(c){
+  const usada = movs.some(m=>m.cubierta_id===c.id && (m.tipo==='colocacion'||m.tipo==='rotacion'));
+  return c.recapados ? `<span class="tag t-recap">Recap. ${c.recapados}${c.fecha_recapado?' · '+fFecha(c.fecha_recapado).slice(3):''}</span>` : usada ? '<span class="tag t-usada">Usada</span>' : '<span class="tag t-nueva">Nueva</span>';
+}
+function clickStock(id){ sel = (sel&&sel.tipo==='stock'&&sel.id===id) ? null : {tipo:'stock',id}; render(); }
+function dragPos(u,p){ sel={tipo:'pos',unidad:u,pos:p}; }
+function deseleccionar(){ sel=null; render(); }
+function clickPos(u,p){
+  const c=cubEn(u,p);
+  if(!sel){ if(c){ sel={tipo:'pos',unidad:u,pos:p}; render(); } return; }
+  if(sel.tipo==='stock'){ if(c){ alert('Esa posición ya tiene una cubierta. Sacala primero o elegí una vacía.'); return; } abrirColocar(sel.id,u,p); return; }
+  if(sel.unidad===u && sel.pos===p){ sel=null; render(); return; }
+  abrirRotar(sel.unidad, sel.pos, u, p);
+}
+['z-stock','z-desc'].forEach(id=>{ const z=$(id); if(!z) return;
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over');}); z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over'); if(sel&&sel.tipo==='pos') abrirSacar(id==='z-desc'?'descarte':'stock');});
+});
+
+/* ── MODALES ── */
+function cerrarModal(){ $('ov').classList.remove('show'); }
+function campoKm(unidad,esSemi){
+  const k=cargasKm[esSemi?$('u-tractor').value:unidad];
+  return esSemi
+    ? `<label>Km del tractor <span style="font-weight:400;color:#888">(opcional)</span></label><input id="m-km" type="number" inputmode="numeric"><div class="nota">En el semi las alertas usan los km de Viajes.</div>`
+    : `<label>Km actual del camión *</label><input id="m-km" type="number" inputmode="numeric" style="border-color:#1E6FAF;font-weight:700;font-size:15px"><div class="nota">${k?'Referencia: '+mil(k.km)+' km ('+k.origen+', '+fFecha(k.fecha)+')':'Sin km de referencia'}</div>`;
+}
+const campoFecha = () => `<label>Fecha</label><input id="m-fecha" type="date" value="${hoyISO()}">`;
+const campoRotar = () => `<label>Próxima rotación en *</label><div style="display:flex;gap:8px;align-items:center"><input id="m-rotar" type="number" inputmode="numeric" placeholder="Ej: 25000" oninput="avisoRotar()"><span style="font-size:13px;color:#555">km</span></div><div class="aviso-r" id="m-aviso" style="display:none"></div>`;
+function avisoRotar(){
+  const n=num($('m-rotar').value), km=num(($('m-km')||{}).value), el=$('m-aviso'); if(!n){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.innerHTML = km ? `🔔 Avisa en amarillo a los <b>${mil(km+n-AMARILLO)} km</b> y en rojo a los <b>${mil(km+n)} km</b>` : `🔔 Avisa en amarillo a los ${mil(Math.max(0,n-AMARILLO))} km recorridos y en rojo a los ${mil(n)} km`;
+}
+function abrirColocar(id,u,p){
+  const c=cubiertas.find(x=>x.id===id), semi=esSemiPos(p);
+  $('md').innerHTML=`<h4>Colocar cubierta</h4><div class="pz">${u} · ${nombrePos(p)}</div>
+    <div class="mv"><div class="it" style="border:none;padding:0;margin:0;background:none"><div class="mini"></div></div><div><b>${c.serie}</b> · ${[c.marca,c.modelo,c.medida].filter(Boolean).join(' ')} ${c.recapados?'· Recap. '+c.recapados:''}</div></div>
+    ${campoKm(u,semi)}<div class="fila2"><div>${campoFecha()}</div><div><label>Cargó</label><input value="${usuario}" disabled></div></div>${campoRotar()}
+    <label>Observación</label><input id="m-obs" placeholder="Opcional"><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confColocar(${id},'${u}','${p}')">Confirmar</button></div>`;
+  $('ov').classList.add('show'); $('m-km').addEventListener('input',avisoRotar);
+}
+async function confColocar(id,u,p){
+  const semi=esSemiPos(p), km=$('m-km').value, rotar=num($('m-rotar').value), fecha=$('m-fecha').value;
+  if(!semi && !km){ $('m-err').textContent='Poné el km actual del camión.'; return; }
+  if(!rotar){ $('m-err').textContent='Poné a cuántos km toca la próxima rotación.'; return; }
+  const kmN = km?num(km):null;
+  if(!semi && cargasKm[u] && kmN < cargasKm[u].km-1000 && !confirm('El km que pusiste ('+mil(kmN)+') es menor al último conocido ('+mil(cargasKm[u].km)+'). ¿Está bien?')) return;
+  const upd={estado:'colocada',unidad:u,posicion:p,fecha_mov:fecha,km_mov:kmN,rotar_cada:rotar,motivo_baja:null};
+  let e=(await sb.from('cubiertas').update(upd).eq('id',id)).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha,tipo:'colocacion',unidad:u,posicion:p,km:kmN,rotar_cada:rotar,obs:$('m-obs').value.trim()||null,usuario}])).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  cerrarModal(); sel=null; await refrescar();
+}
+function abrirRotar(u1,p1,u2,p2){
+  const a=cubEn(u1,p1), b=cubEn(u2,p2), semiDest=esSemiPos(p2), semiOrig=esSemiPos(p1);
+  const tractorKm = !(semiDest&&semiOrig);
+  $('md').innerHTML=`<h4>${b?'Rotación (intercambio)':'Rotación'}</h4>
+    <div class="pz"><b>${a.serie}</b>: ${u1} · ${nombrePos(p1)} → ${u2} · ${nombrePos(p2)}${b?`<br><b>${b.serie}</b>: ${u2} · ${nombrePos(p2)} → ${u1} · ${nombrePos(p1)}`:''}</div>
+    ${campoKm(semiDest?u1:u2, !tractorKm)}<div class="fila2"><div>${campoFecha()}</div><div><label>Cargó</label><input value="${usuario}" disabled></div></div>${campoRotar()}
+    <label>Observación</label><input id="m-obs" placeholder="Opcional"><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confRotar('${u1}','${p1}','${u2}','${p2}',${tractorKm})">Confirmar rotación</button></div>`;
+  $('ov').classList.add('show'); $('m-km').addEventListener('input',avisoRotar);
+}
+async function confRotar(u1,p1,u2,p2,pideKm){
+  const a=cubEn(u1,p1), b=cubEn(u2,p2), km=$('m-km').value, rotar=num($('m-rotar').value), fecha=$('m-fecha').value, obs=$('m-obs').value.trim()||null;
+  if(pideKm && !km){ $('m-err').textContent='Poné el km actual del camión.'; return; }
+  if(!rotar){ $('m-err').textContent='Poné a cuántos km toca la próxima rotación.'; return; }
+  const kmN=km?num(km):null;
+  const mover=[[a,u2,p2,u1,p1]]; if(b) mover.push([b,u1,p1,u2,p2]);
+  for(const [c,u,p,ua,pa] of mover){
+    let e=(await sb.from('cubiertas').update({unidad:u,posicion:p,fecha_mov:fecha,km_mov:kmN,rotar_cada:rotar}).eq('id',c.id)).error;
+    if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:c.id,fecha,tipo:'rotacion',unidad:u,posicion:p,unidad_ant:ua,posicion_ant:pa,km:kmN,rotar_cada:rotar,obs,usuario}])).error;
+    if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  }
+  cerrarModal(); sel=null; await refrescar();
+}
+let sacarDestino='stock', sacarMotivo='Rotación', fotoBlob=null;
+function abrirSacar(destino){
+  if(!sel || sel.tipo!=='pos') return;
+  const c=cubEn(sel.unidad,sel.pos), semi=esSemiPos(sel.pos), e=estadoAlerta(c);
+  sacarDestino=destino; sacarMotivo=destino==='descarte'?'Corte / rotura':'Rotación'; fotoBlob=null;
+  const motivos=['Rotación','Pinchadura','Corte / rotura','Desgaste','Fin de vida útil','A recapar'];
+  $('md').innerHTML=`<h4>Sacar cubierta</h4><div class="pz">${sel.unidad} · ${nombrePos(sel.pos)}</div>
+    <div class="mv"><b>${c.serie}</b> · ${[c.marca,c.modelo].filter(Boolean).join(' ')}${e?' · hizo '+mil(e.rec)+' km en esta posición':''}</div>
+    <label>Motivo</label><div class="chips" id="m-mot">${motivos.map(m=>`<button class="${m===sacarMotivo?'on':''}" onclick="sacarMotivo='${m}';document.querySelectorAll('#m-mot button').forEach(b=>b.classList.toggle('on',b.textContent==='${m}'))">${m}</button>`).join('')}</div>
+    <label>Va a</label><div class="dest" id="m-dest"><button data-d="stock" onclick="elegirDestino('stock')">📦 Stock (sigue sirviendo)</button><button data-d="descarte" onclick="elegirDestino('descarte')">🗑️ Descarte</button></div>
+    ${campoKm(sel.unidad,semi)}${campoFecha()}
+    <label>📷 Foto <span style="font-weight:400;color:#888">(opcional — rotura, pinchadura, etc.)</span></label>
+    <div class="foto"><div id="m-thumb"></div><label class="add" for="m-file"><b style="font-size:20px">+</b>Agregar</label><input id="m-file" type="file" accept="image/*" capture="environment" style="display:none" onchange="elegirFoto(this)"><span class="nota">Se achica sola antes de guardar</span></div>
+    <label>Observación</label><input id="m-obs" placeholder="Ej: corte lateral por fierro"><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" id="m-ok" onclick="confSacar()">Confirmar</button></div>`;
+  elegirDestino(destino); $('ov').classList.add('show');
+}
+function elegirDestino(d){ sacarDestino=d; document.querySelectorAll('#m-dest button').forEach(b=>{ b.classList.toggle('on',b.dataset.d===d); b.classList.toggle('d',b.dataset.d==='descarte'); });
+  const ok=$('m-ok'); if(ok){ ok.textContent=d==='descarte'?'Mandar a descarte':'Sacar al stock'; ok.style.background=d==='descarte'?'#C00000':'#1E6FAF'; ok.style.color='#fff'; } }
+function elegirFoto(inp){
+  const f=inp.files[0]; if(!f) return;
+  const img=new Image(), url=URL.createObjectURL(f);
+  img.onload=()=>{ const max=1280, s=Math.min(1,max/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=img.width*s; cv.height=img.height*s;
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(b=>{ fotoBlob=b; $('m-thumb').innerHTML=`<img src="${URL.createObjectURL(b)}">`; },'image/jpeg',0.72); URL.revokeObjectURL(url); };
+  img.src=url;
+}
+async function confSacar(){
+  const c=cubEn(sel.unidad,sel.pos), semi=esSemiPos(sel.pos), km=$('m-km').value, fecha=$('m-fecha').value;
+  if(!semi && !km){ $('m-err').textContent='Poné el km actual del camión.'; return; }
+  $('m-ok').disabled=true; $('m-ok').textContent='Guardando…';
+  let foto=null;
+  if(fotoBlob){
+    const path=c.id+'/'+Date.now()+'.jpg';
+    const up=await sb.storage.from('cubiertas-fotos').upload(path,fotoBlob,{contentType:'image/jpeg'});
+    if(up.error){ $('m-err').textContent='No se pudo subir la foto: '+up.error.message; $('m-ok').disabled=false; elegirDestino(sacarDestino); return; }
+    foto=path;
+  }
+  const desc=sacarDestino==='descarte';
+  let e=(await sb.from('cubiertas').update({estado:desc?'descarte':'stock',unidad:null,posicion:null,rotar_cada:null,motivo_baja:desc?sacarMotivo:null}).eq('id',c.id)).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:c.id,fecha,tipo:desc?'descarte':'retiro',unidad_ant:sel.unidad,posicion_ant:sel.pos,km:km?num(km):null,motivo:sacarMotivo,foto,obs:$('m-obs').value.trim()||null,usuario}])).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; $('m-ok').disabled=false; return; }
+  cerrarModal(); sel=null; await refrescar();
+}
+function verHistorialSel(){ const c=sel&&cubEn(sel.unidad,sel.pos); if(!c) return; $('h-buscar').value=c.serie; sel=null; ver('historial',document.querySelectorAll('.tab')[3]); }
+
+/* ── STOCK ── */
+let editId=null;
+function filtroStock(b){ filtroSt=b.dataset.f; document.querySelectorAll('#st-filt button').forEach(x=>x.classList.toggle('on',x===b)); renderStock(); }
+function renderStock(){
+  const q=($('st-buscar').value||'').toLowerCase();
+  const L=cubiertas.filter(c=>c.estado!=='descarte' && (filtroSt==='todas'||c.estado===filtroSt) && (!q||(c.serie+' '+(c.marca||'')+' '+(c.proveedor||'')).toLowerCase().includes(q)));
+  $('st-tit').textContent=`Stock · ${cubiertas.filter(c=>c.estado==='stock').length} en depósito · ${cubiertas.filter(c=>c.estado==='colocada').length} colocadas`;
+  $('st-lista').innerHTML = L.length ? L.map(c=>{ const pr=precios.filter(p=>p.cubierta_id===c.id); return `<div class="lista-row">
+      <div><strong>${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}${c.estado==='colocada'?' · 🚛 '+c.unidad+' '+nombrePos(c.posicion):''}${esAdmin&&pr.length?' · '+pr.map(p=>(p.tipo==='recapado'?'recap. ':'')+pesos(p.monto)).join(' + '):''}</span></div>
+      <div style="white-space:nowrap"><button class="b-edit" onclick="editarCub(${c.id})">Editar</button> <button class="b-edit" onclick="abrirRecapado(${c.id})">Recapado</button></div></div>`; }).join('') : '<p class="nota">Sin cubiertas.</p>';
+}
+function limpiarForm(){ editId=null; ['f-serie','f-marca','f-modelo','f-medida','f-prov','f-frecap','f-precio','f-obs'].forEach(i=>$(i).value=''); $('f-recap').value=0; $('f-err').textContent='';
+  $('f-tit').textContent='Alta de cubierta'; $('f-btn').textContent='Agregar al stock'; $('f-cancel').style.display='none'; $('f-serie').disabled=false; }
+function editarCub(id){ const c=cubiertas.find(x=>x.id===id); editId=id;
+  $('f-serie').value=c.serie; $('f-marca').value=c.marca||''; $('f-modelo').value=c.modelo||''; $('f-medida').value=c.medida||''; $('f-prov').value=c.proveedor||'';
+  $('f-recap').value=c.recapados||0; $('f-frecap').value=c.fecha_recapado||''; $('f-obs').value=c.obs||''; $('f-precio').value='';
+  $('f-tit').textContent='Editar '+c.serie; $('f-btn').textContent='Guardar cambios'; $('f-cancel').style.display='block'; window.scrollTo(0,0); }
+async function guardarCubierta(){
+  const d={ serie:$('f-serie').value.trim().toUpperCase(), marca:$('f-marca').value.trim()||null, modelo:$('f-modelo').value.trim()||null, medida:$('f-medida').value.trim()||null,
+    proveedor:$('f-prov').value.trim()||null, recapados:parseInt($('f-recap').value)||0, fecha_recapado:$('f-frecap').value||null, obs:$('f-obs').value.trim()||null };
+  if(!d.serie){ $('f-err').textContent='Poné el N° de serie.'; return; }
+  const precio=num($('f-precio').value);
+  let id=editId, e;
+  if(editId){ e=(await sb.from('cubiertas').update(d).eq('id',editId)).error; }
+  else {
+    const r=await sb.from('cubiertas').insert([{...d,estado:'stock'}]).select('id').single(); e=r.error;
+    if(!e){ id=r.data.id; await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:hoyISO(),tipo:'alta',motivo:d.proveedor?'Proveedor: '+d.proveedor:null,usuario}]); }
+  }
+  if(e){ $('f-err').textContent = (e.message||'').includes('duplicate') ? 'Ya existe una cubierta con ese N° de serie.' : 'Error: '+e.message; return; }
+  if(esAdmin && precio>0) await sb.from('cubiertas_precios').insert([{cubierta_id:id,tipo:d.recapados&&!editId?'recapado':'compra',monto:precio,fecha:hoyISO()}]);
+  limpiarForm(); await refrescar();
+}
+function abrirRecapado(id){
+  const c=cubiertas.find(x=>x.id===id);
+  if(c.estado==='colocada'){ alert('Esta cubierta está colocada. Sacala primero (motivo "A recapar") y cuando vuelva cargá el recapado.'); return; }
+  $('md').innerHTML=`<h4>Registrar recapado</h4><div class="pz">${c.serie} · pasa a recapado N° ${(c.recapados||0)+1}</div>
+    <label>Fecha del recapado</label><input id="r-fecha" type="date" value="${hoyISO()}">
+    <label>Proveedor</label><input id="r-prov" value="${c.proveedor||''}">
+    <div class="solo-admin"><label>Precio del recapado ($)</label><input id="r-precio" type="number"></div><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confRecapado(${id})">Guardar</button></div>`;
+  $('ov').classList.add('show');
+}
+async function confRecapado(id){
+  const c=cubiertas.find(x=>x.id===id), f=$('r-fecha').value, prov=$('r-prov').value.trim()||null, n=(c.recapados||0)+1;
+  let e=(await sb.from('cubiertas').update({recapados:n,fecha_recapado:f,proveedor:prov,estado:'stock',motivo_baja:null}).eq('id',id)).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:f,tipo:'recapado',motivo:'Recapado N° '+n+(prov?' · '+prov:''),usuario}])).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  const pr=num(($('r-precio')||{}).value); if(esAdmin&&pr>0) await sb.from('cubiertas_precios').insert([{cubierta_id:id,tipo:'recapado',monto:pr,fecha:f}]);
+  cerrarModal(); await refrescar();
+}
+
+/* ── HISTORIAL ── */
+const TXT = { alta:'Alta en stock', colocacion:'Colocación', rotacion:'Rotación', retiro:'Sacada al stock', descarte:'Descarte', reingreso:'Volvió al stock', recapado:'Recapado', edicion:'Edición' };
+function kmHecho(m, sig){ // km que hizo entre este movimiento y el siguiente
+  if(!sig || !m.posicion) return null;
+  if(esSemiPos(m.posicion)) return semiKm.filter(s=>s.semi===m.unidad && s.fecha>=m.fecha && s.fecha<sig.fecha).reduce((a,s)=>a+num(s.km),0);
+  return (m.km!=null && sig.km!=null) ? num(sig.km)-num(m.km) : null;
+}
+function renderHistorial(){
+  const q=($('h-buscar').value||'').trim().toLowerCase();
+  if(!q){
+    const ult=movs.slice(-25).reverse();
+    $('h-res').innerHTML='<div class="card"><p class="section-title">Últimos movimientos</p>'+(ult.length?ult.map(m=>{ const c=cubiertas.find(x=>x.id===m.cubierta_id)||{}; return `<div class="lista-row"><div><strong>${c.serie||'?'}</strong> · ${TXT[m.tipo]}<br><span class="nota">${fFecha(m.fecha)} · ${m.unidad||m.unidad_ant||''} ${nombrePos(m.posicion||m.posicion_ant)}${m.km?' · '+mil(m.km)+' km':''}${m.usuario?' · '+m.usuario:''}</span></div><button class="b-edit" onclick="$('h-buscar').value='${c.serie}';renderHistorial()">Ver</button></div>`; }).join(''):'<p class="nota">Sin movimientos todavía.</p>')+'</div>';
+    return;
+  }
+  const C=cubiertas.filter(c=>c.serie.toLowerCase().includes(q)).slice(0,10);
+  $('h-res').innerHTML = C.length ? C.map(c=>{
+    const M=movs.filter(m=>m.cubierta_id===c.id);
+    const total=M.reduce((a,m,i)=>{ const k=kmHecho(m,M[i+1]||(c.estado==='colocada'&&i===M.length-1?null:null)); return a+(k>0?k:0); },0) + (c.estado==='colocada'?(recorrido(c)||0):0);
+    return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:16px">${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}</span></div>
+      <div style="text-align:right"><strong>${mil(total)} km</strong><br><span class="nota">recorridos en total</span></div></div>
+      <p class="nota" style="margin:8px 0">Estado: <b>${c.estado==='colocada'?'Colocada en '+c.unidad+' · '+nombrePos(c.posicion):c.estado==='descarte'?'Descarte ('+(c.motivo_baja||'')+')':'En depósito'}</b></p>
+      <div class="tl">${M.slice().reverse().map((m,ri)=>{ const i=M.length-1-ri, k=kmHecho(m,M[i+1]);
+        return `<div class="ev ${m.tipo}"><b>${TXT[m.tipo]}</b>${m.motivo?' · '+m.motivo:''}
+          <div>${fFecha(m.fecha)}${m.unidad?' · '+m.unidad+' '+nombrePos(m.posicion):''}${m.unidad_ant&&m.tipo!=='rotacion'?' · desde '+m.unidad_ant+' '+nombrePos(m.posicion_ant):''}${m.tipo==='rotacion'?' (venía de '+m.unidad_ant+' '+nombrePos(m.posicion_ant)+')':''}</div>
+          <div>${m.km?mil(m.km)+' km camión':''}${m.rotar_cada?' · rotar cada '+mil(m.rotar_cada)+' km':''}${k>0?' · hizo '+mil(k)+' km ahí':''}${m.usuario?' · '+m.usuario:''}</div>
+          ${m.obs?`<div>📝 ${m.obs}</div>`:''}${m.foto?`<div><button class="b-edit" style="margin-top:4px" onclick="verFoto('${m.foto}')">📷 Ver foto</button></div>`:''}</div>`; }).join('')}</div></div>`; }).join('') : '<div class="card nota">No hay cubiertas con ese número.</div>';
+}
+async function verFoto(path){
+  const w=window.open('','_blank');
+  const { data, error } = await sb.storage.from('cubiertas-fotos').createSignedUrl(path, 3600);
+  if(error){ if(w) w.close(); alert('No se pudo abrir la foto: '+error.message); return; }
+  if(w) w.location=data.signedUrl; else location.href=data.signedUrl;
+}
+
+/* ── DESCARTE ── */
+function renderDescarte(){
+  const D=cubiertas.filter(c=>c.estado==='descarte');
+  $('d-tit').textContent='Cubiertas en descarte · '+D.length;
+  $('d-lista').innerHTML = D.length ? D.map(c=>{ const m=movs.filter(x=>x.cubierta_id===c.id&&x.tipo==='descarte').pop()||{}; return `<div class="lista-row">
+      <div><strong>${c.serie}</strong> <span class="tag" style="background:#FCEBEB;color:#A32D2D">${c.motivo_baja||'Descarte'}</span><br>
+        <span class="nota">${[c.marca,c.modelo].filter(Boolean).join(' · ')} · ${fFecha(m.fecha)}${m.unidad_ant?' · sacada de '+m.unidad_ant+' '+nombrePos(m.posicion_ant):''}${m.obs?' · '+m.obs:''}</span></div>
+      <div style="white-space:nowrap">${m.foto?`<button class="b-edit" onclick="verFoto('${m.foto}')">📷</button> `:''}<button class="b-edit" onclick="$('h-buscar').value='${c.serie}';ver('historial',document.querySelectorAll('.tab')[3])">Historial</button> <button class="b-edit" style="border-color:#3B6D11;color:#27500A;background:#EAF3DE" onclick="devolver(${c.id})">↩ Al stock</button></div></div>`; }).join('') : '<p class="nota">No hay cubiertas en descarte.</p>';
+}
+async function devolver(id){
+  const c=cubiertas.find(x=>x.id===id); if(!confirm('¿Devolver '+c.serie+' al stock?')) return;
+  let e=(await sb.from('cubiertas').update({estado:'stock',motivo_baja:null}).eq('id',id)).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:hoyISO(),tipo:'reingreso',usuario}])).error;
+  if(e){ alert(e.message); return; } await refrescar();
+}
+
+/* ── GENERAL ── */
+let pantalla='alertas';
+function ver(n,el){
+  pantalla=n;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  $('screen-'+n).classList.add('active'); el.classList.add('active');
+  ({alertas:renderAlertas,camiones:render,stock:renderStock,historial:renderHistorial,descarte:renderDescarte})[n]();
+}
+async function refrescar(){ await cargarTodo(); renderAlertas(); ({alertas:()=>{},camiones:render,stock:renderStock,historial:renderHistorial,descarte:renderDescarte})[pantalla](); }
+$('u-semi').addEventListener('change',()=>{ $('u-semi').dataset.tocado='1'; });
+$('u-tractor').addEventListener('change',()=>{ delete $('u-semi').dataset.tocado; });
+$('ov').addEventListener('click',e=>{ if(e.target.id==='ov') cerrarModal(); });
+(async()=>{ if(!await cargarTodo()) return; iniciarSelects(); renderAlertas(); })();
+</script>
+<script>if(window.self===window.top){ location.replace('index.html'); }</script>
+</body>
+</html>
