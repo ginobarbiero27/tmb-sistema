@@ -161,6 +161,7 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
         <div class="acc-sel" id="acc-sel">
           <button class="btn btn-sec" onclick="abrirSacar('stock')">📦 Sacar al stock</button>
           <button class="btn" style="background:#FCEBEB;color:#A32D2D;border:1.5px solid #E24B4A" onclick="abrirSacar('descarte')">🗑️ Descarte</button>
+          <button class="btn btn-sec" onclick="abrirDatos()">✏️ Datos</button>
           <button class="btn btn-sec" onclick="verHistorialSel()">📜 Historial</button>
         </div>
       </div>
@@ -370,7 +371,7 @@ function renderStockLateral(){
       <div class="mini"></div><div class="tx"><b>${c.serie}</b>${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}</div>${tagCond(c)}</div>`).join('') : '<p class="nota">No hay cubiertas en depósito. Cargalas en 📦 Stock.</p>';
 }
 function tagCond(c){
-  const usada = movs.some(m=>m.cubierta_id===c.id && (m.tipo==='colocacion'||m.tipo==='rotacion'));
+  const usada = movs.some(m=>m.cubierta_id===c.id && (m.tipo==='colocacion'||m.tipo==='rotacion'||m.tipo==='retiro'||m.tipo==='descarte'));
   return c.recapados ? `<span class="tag t-recap">Recap. ${c.recapados}${c.fecha_recapado?' · '+fFecha(c.fecha_recapado).slice(3):''}</span>` : usada ? '<span class="tag t-usada">Usada</span>' : '<span class="tag t-nueva">Nueva</span>';
 }
 function clickStock(id){ sel = (sel&&sel.tipo==='stock'&&sel.id===id) ? null : {tipo:'stock',id}; render(); }
@@ -402,6 +403,27 @@ function avisoRotar(){
   const n=num($('m-rotar').value), km=num(($('m-km')||{}).value), el=$('m-aviso'); if(!n){ el.style.display='none'; return; }
   el.style.display='block';
   el.innerHTML = km ? `🔔 Avisa en amarillo a los <b>${mil(km+n-AMARILLO)} km</b> y en rojo a los <b>${mil(km+n)} km</b>` : `🔔 Avisa en amarillo a los ${mil(Math.max(0,n-AMARILLO))} km recorridos y en rojo a los ${mil(n)} km`;
+}
+function abrirDatos(){
+  if(!sel||sel.tipo!=='pos') return; const c=cubEn(sel.unidad,sel.pos); if(!c) return; const semi=esSemiPos(sel.pos);
+  $('md').innerHTML=`<h4>Datos de la cubierta</h4><div class="pz">${c.unidad} · ${nombrePos(c.posicion)}</div>
+    <div class="mv"><div><b>${c.serie}</b> · ${[c.marca,c.modelo].filter(Boolean).join(' ')}</div></div>
+    <div class="fila2"><div><label>Fecha en que se colocó / rotó</label><input id="d-fecha" type="date" value="${c.fecha_mov||''}"></div>
+    <div><label>Km del camión en ese momento${semi?' (opcional)':''}</label><input id="d-km" type="number" inputmode="numeric" value="${c.km_mov??''}"></div></div>
+    <label>Próxima rotación en (km)</label><input id="d-rotar" type="number" inputmode="numeric" placeholder="Ej: 25000" value="${c.rotar_cada??''}">
+    <div class="nota">Sin este dato la cubierta no genera alertas.</div>
+    <label>Observación</label><input id="d-obs" value="${(c.obs||'').replace(/"/g,'&quot;')}"><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confDatos(${c.id})">Guardar</button></div>`;
+  $('ov').classList.add('show');
+}
+async function confDatos(id){
+  const fecha=$('d-fecha').value||null, km=$('d-km').value, rotar=$('d-rotar').value, obs=$('d-obs').value.trim()||null;
+  const upd={fecha_mov:fecha,km_mov:km===''?null:num(km),rotar_cada:rotar===''?null:num(rotar),obs};
+  let e=(await sb.from('cubiertas').update(upd).eq('id',id)).error;
+  const c=cubiertas.find(x=>x.id===id);
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:hoyISO(),tipo:'edicion',unidad:c.unidad,posicion:c.posicion,km:upd.km_mov,rotar_cada:upd.rotar_cada,obs:'Datos corregidos: fecha '+(fecha||'-')+', km '+(km||'-')+', rotar cada '+(rotar||'-'),usuario}])).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  cerrarModal(); await refrescar();
 }
 function abrirColocar(id,u,p){
   const c=cubiertas.find(x=>x.id===id), semi=esSemiPos(p);
