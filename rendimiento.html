@@ -81,7 +81,7 @@
 const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
 const MAX_TRAMO = 5000;
 /* Solo se muestran los tractores de la flota (no camioneta, autos ni externos) */
-const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','AI385ZE'];
+const TRACTORES = ['AI385ZE','AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054'];
 const pat = u => (u||'').toUpperCase().replace(/\s+/g,'');
 let tramos = [];   // {unidad, mes, km, litros}
 

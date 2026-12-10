@@ -147,11 +147,7 @@
         <label>Unidad</label>
         <select id="unidad" onchange="checkOtroUnidad()">
           <option value="">— Seleccionar —</option>
-          <optgroup label="Tractores">
-            <option>AH710TK</option><option>AG949PU</option><option>AB170TF</option>
-            <option>MAT440</option><option>KPB020</option><option>ILC195</option>
-            <option>FHQ054</option><option>NBA064</option><option>AI385ZE</option><option>AI385ZE</option>
-          </optgroup>
+          <optgroup label="Tractores"><option>AI385ZE</option><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>FHQ054</option></optgroup>
           <optgroup label="Camioneta"><option>Camioneta empresa</option></optgroup>
           <optgroup label="Otro">
             <option value="__otro__">Otro / Externo...</option>
@@ -228,11 +224,7 @@
         <div style="display:flex;gap:8px;margin-bottom:8px">
           <select id="hist-unidad" onchange="loadHistorial()" style="flex:1;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px">
             <option value="">Todas las unidades</option>
-            <optgroup label="Tractores">
-              <option>AH710TK</option><option>AG949PU</option><option>AB170TF</option>
-              <option>MAT440</option><option>KPB020</option><option>ILC195</option>
-              <option>FHQ054</option><option>NBA064</option><option>AI385ZE</option>
-            </optgroup>
+            <optgroup label="Tractores"><option>AI385ZE</option><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>FHQ054</option></optgroup><optgroup label="Vendidos"><option>ILC195</option><option>NBA064</option></optgroup>
           </select>
           <select id="hist-tipo" onchange="loadHistorial()" style="flex:1;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px">
             <option value="">Todos los tipos</option>
@@ -1045,7 +1037,12 @@ async function loadConsumo(){
   data.forEach(c=>{ if(!porUnidad[c.unidad]) porUnidad[c.unidad]=[]; porUnidad[c.unidad].push(c); });
   const div=document.getElementById('c-tabla');
   let html='';
-  Object.entries(porUnidad).forEach(([u,cargas])=>{
+  // Solo tractores actuales + Ford Negra + Camioneta empresa, en ese orden
+  const ORDEN_CONSUMO=['AI385ZE','AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','FORD NEGRA','CAMIONETA EMPRESA'];
+  const clave=u=>(u||'').toUpperCase().replace(/\s+/g,' ').trim();
+  const lista=Object.entries(porUnidad).filter(([u])=>ORDEN_CONSUMO.includes(clave(u)))
+    .sort((a,b)=>ORDEN_CONSUMO.indexOf(clave(a[0]))-ORDEN_CONSUMO.indexOf(clave(b[0])));
+  lista.forEach(([u,cargas])=>{
     if(cargas.length<2){ html+=`<div class="row-item"><span style="font-weight:600">${u}</span><span class="badge badge-gray">1 carga</span></div>`; return; }
     const consumos=[];
     for(let i=1;i<cargas.length;i++){
@@ -1062,8 +1059,8 @@ async function loadConsumo(){
       <div><span style="font-weight:600">${u}</span><br>
         <span style="font-size:12px;color:#888">${cargas.length} cargas</span></div>
       <div style="text-align:right">
-        <span style="font-weight:600;font-size:14px">${avg.toFixed(3)} lts/km</span><br>
-        <span style="font-size:12px;color:#888">${(1/avg).toFixed(2)} km/lt</span><br>
+        <span style="font-weight:700;font-size:20px">${(1/avg).toFixed(2).replace('.',',')} km/l</span><br>
+        <span style="font-size:12px;color:#888">${avg.toFixed(3).replace('.',',')} lts/km</span><br>
         <span class="badge ${badgeClass}">${badgeTxt}</span>
       </div></div>`;
   });

@@ -57,13 +57,13 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
 .nom{text-align:center;font-size:11px;font-weight:700;color:#555;background:#fff;border:1px solid #e5e5e5;border-radius:20px;padding:4px 0;margin:0 12px}
 .c{width:84px;height:72px;border-radius:9px;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;font-size:10px;position:relative;cursor:pointer;user-select:none;
   background:repeating-linear-gradient(0deg,#2b2b2b 0 6px,#353535 6px 8px)}
-.c b{font-size:12px}.c i{font-style:normal;opacity:.75;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c b{font-size:12px;max-width:80px;text-align:center;line-height:1.1;word-break:break-all}.c i{font-style:normal;opacity:.75;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c .lb{position:absolute;top:-15px;font-size:9px;color:#888;font-weight:600;white-space:nowrap}
 .c.vacia{background:#fff;border:2px dashed #c4c4c4;color:#aaa}
 .c.target{border:2px dashed #1E6FAF;background:#EAF4FC;color:#1E6FAF}
 .c.sel{outline:3px solid #1E6FAF;outline-offset:2px}
 .c.rojo{box-shadow:0 0 0 3px #E24B4A}.c.amar{box-shadow:0 0 0 3px #EF9F27}
-.c .rc{position:absolute;right:4px;bottom:3px;background:#BA7517;color:#fff;font-size:8px;padding:1px 4px;border-radius:6px}
+.c .rc{background:#BA7517;color:#fff;font-size:8px;padding:0 4px;border-radius:6px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
 .lados{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-top:4px}
 .aux{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px}
 .aux span{font-size:11px;font-weight:700;color:#555}
@@ -118,8 +118,8 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
   .lista-cel{display:none}
 }
 @media (max-width:899px){
-  .c{width:58px;height:60px;font-size:8px}.c b{font-size:10px}.c i{max-width:54px}
-  .eje{grid-template-columns:1fr 84px 1fr}.nom{margin:0 4px;font-size:9px}.lado{gap:3px}.cab{width:130px;font-size:10px}
+  .c{width:68px;height:72px;font-size:8px;border-radius:8px}.c b{font-size:9.5px;max-width:64px}.c i{max-width:64px}.c .rc{font-size:7px;max-width:64px;padding:0 3px}
+  .eje{grid-template-columns:1fr 50px 1fr}.nom{margin:0 2px;font-size:8px;line-height:1.1;padding:3px 0}.lado{gap:3px}.cab{width:130px;font-size:10px}
   .sw{margin-left:0}
 }
 </style>
@@ -181,8 +181,13 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
     <div class="card">
       <p class="section-title" id="f-tit">Alta de cubierta</p>
       <div class="fila2">
-        <div><label>N° de serie *</label><input id="f-serie" placeholder="Ej: FT-6001"></div>
+        <div id="f-serie-box"><label>N° de serie *</label><input id="f-serie" placeholder="Ej: FT-6001"></div>
+        <div id="f-cant-box"><label>Cantidad</label><input id="f-cant" type="number" min="1" max="20" value="1" inputmode="numeric" oninput="armarSeries()"></div>
+      </div>
+      <div id="f-series"></div>
+      <div class="fila2">
         <div><label>Marca</label><input id="f-marca" placeholder="Ej: Fate"></div>
+        <div><label>Año (semana/año)</label><input id="f-anio" placeholder="Ej: 19/25"></div>
       </div>
       <div class="fila2">
         <div><label>Modelo</label><input id="f-modelo" placeholder="Ej: Sentiva"></div>
@@ -190,10 +195,11 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
       </div>
       <label>Proveedor</label><input id="f-prov" placeholder="Ej: Neumáticos Rafaela">
       <div class="fila2">
-        <div><label>N° de recapado</label><input id="f-recap" type="number" value="0" min="0"></div>
-        <div><label>Fecha del recapado</label><input id="f-frecap" type="date"></div>
+        <div><label>Recapados (cantidad)</label><input id="f-recap" type="number" value="0" min="0"></div>
+        <div><label>Código de recapado</label><input id="f-codrecap" placeholder="Ej: DB 36/25"></div>
       </div>
-      <div class="solo-admin"><label>Precio ($) <span style="font-weight:400;color:#888">— solo administradores</span></label><input id="f-precio" type="number" inputmode="decimal"></div>
+      <label>Fecha del recapado</label><input id="f-frecap" type="date">
+      <div class="solo-admin"><label>Precio por cubierta ($) <span style="font-weight:400;color:#888">— solo administradores</span></label><input id="f-precio" type="number" inputmode="decimal"></div>
       <label>Observación</label><input id="f-obs" placeholder="Opcional">
       <div class="err" id="f-err"></div>
       <button class="btn btn-primary" id="f-btn" onclick="guardarCubierta()">Agregar al stock</button>
@@ -231,8 +237,8 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb = supabase.createClient('https://fihtrrprqaerlonbkqzy.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpaHRycnBycWFlcmxvbmJrcXp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwODY0NzgsImV4cCI6MjA5MjY2MjQ3OH0.BJEkQ71GYVLtYG3KsTUmK_-6TGGBpOIbBUY1t1JiaOI');
-const TRACTORES = ['AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054','AI385ZE'];
-const SEMIS = ['AF410OZ','AF505BN','AH139PO','AI080DL','AC877SB','AC007MG','NSN381','AI129JC','IQP194'];
+const TRACTORES = ['AI385ZE','AH710TK','AG949PU','AB170TF','MAT440','KPB020','FHQ054'];
+const SEMIS = ['AI129JC','AI080DL','AH139PO','AF505BN','AF410OZ','AC877SB','AC007MG','NSN381','IQP194','IHJ022'];
 const AMARILLO = 5000;
 const esAdmin = localStorage.getItem('tmb_rol')==='admin';
 if(esAdmin) document.body.classList.add('admin');
@@ -250,10 +256,10 @@ const EJES = {
   T: [ {k:'DIR', n:'DIRECCIÓN', dual:false}, {k:'TRA', n:'TRACCIÓN', dual:true}, {k:'3E', n:'3ER EJE', dual:true} ],
   S: [ {k:'LEV', n:'LEVANTA EJE', dual:true}, {k:'2E', n:'2DO EJE', dual:true}, {k:'3E', n:'3ER EJE', dual:true} ]
 };
-const NOMEJE = { DIR:'Dirección', TRA:'Tracción', '3E':'3er eje', LEV:'Levanta eje', '2E':'2do eje', AUX:'Auxilio' };
+const NOMEJE = { DIR:'Dirección', TRA:'Tracción', '3E':'3er eje', LEV:'Levanta eje', '2E':'2do eje', AUX:'Auxilio 1', AUX2:'Auxilio 2' };
 function nombrePos(code){
   if(!code) return '';
-  const p=code.split('-'); if(p[1]==='AUX') return 'Auxilio';
+  const p=code.split('-'); if(p[1]==='AUX') return 'Auxilio 1'; if(p[1]==='AUX2') return 'Auxilio 2';
   return [NOMEJE[p[1]], p[2]==='CH'?'Chofer':'Banquina', p[3]?(p[3]==='AF'?'Afuera':'Adentro'):null].filter(Boolean).join(' · ');
 }
 const esSemiPos = code => (code||'').startsWith('S-');
@@ -335,7 +341,7 @@ function slot(unidad,code,lb){
   const target = sel && !c && !(sel.tipo==='pos' && sel.unidad===unidad && sel.pos===code);
   const cls = c ? ('c'+(isSel?' sel':'')+(e&&e.nivel==='rojo'?' rojo':e&&e.nivel==='amar'?' amar':'')) : ('c vacia'+(target?' target':''));
   const attrs=`data-u="${unidad}" data-p="${code}" onclick="clickPos('${unidad}','${code}')" ondragover="event.preventDefault()" ondrop="event.preventDefault();clickPos('${unidad}','${code}')"`+(c?` draggable="true" ondragstart="dragPos('${unidad}','${code}')"`:'');
-  return `<div class="${cls}" ${attrs}><span class="lb">${lb||''}</span>${c?`<b>${c.serie}</b><i>${c.marca||''}</i>${c.recapados?'<span class="rc">R'+c.recapados+'</span>':''}`:(target?'Soltá acá':'vacía')}</div>`;
+  return `<div class="${cls}" ${attrs}><span class="lb">${lb||''}</span>${c?`<b>${c.serie}</b><i>${[c.marca,c.anio].filter(Boolean).join(' · ')}</i>${c.recapados?'<span class="rc">R'+c.recapados+(c.cod_recapado?' '+c.cod_recapado:'')+'</span>':''}`:(target?'Soltá acá':'vacía')}</div>`;
 }
 function render(){
   $('b-t').classList.toggle('on',vista==='T'); $('b-s').classList.toggle('on',vista==='S');
@@ -351,7 +357,7 @@ function render(){
     const der = e.dual ? slot(u,code('BA','AD'),'Adentro')+slot(u,code('BA','AF'),'Afuera') : slot(u,code('BA'),'');
     h+=`<div class="eje"><div class="barra"></div><div class="lado izq">${izq}</div><div class="nom">${e.n}</div><div class="lado der">${der}</div></div>`;
   });
-  if(vista==='S') h+=`<div class="aux"><span>AUXILIO</span>${slot(u,'S-AUX','')}</div>`;
+  if(vista==='S') h+=`<div class="aux"><span>AUXILIOS</span>${slot(u,'S-AUX','1')}${slot(u,'S-AUX2','2')}</div>`;
   $('truck').innerHTML=h;
   const k=cargasKm[$('u-tractor').value];
   $('kmref').textContent = vista==='T' ? (k?`Último km conocido: ${mil(k.km)} (${k.origen}, ${fFecha(k.fecha)})`:'Sin km registrado para este tractor') : 'Las cubiertas del semi cuentan los km de los viajes que hizo el semi.';
@@ -368,7 +374,7 @@ function renderStockLateral(){
   const st=cubiertas.filter(c=>c.estado==='stock' && (!q || (c.serie+' '+(c.marca||'')+' '+(c.modelo||'')).toLowerCase().includes(q)));
   $('sl-tit').textContent='Stock en depósito · '+cubiertas.filter(c=>c.estado==='stock').length+' cubiertas';
   $('sl-lista').innerHTML = st.length ? st.map(c=>`<div class="it${sel&&sel.tipo==='stock'&&sel.id===c.id?' sel':''}" draggable="true" ondragstart="sel={tipo:'stock',id:${c.id}}" onclick="clickStock(${c.id})">
-      <div class="mini"></div><div class="tx"><b>${c.serie}</b>${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}</div>${tagCond(c)}</div>`).join('') : '<p class="nota">No hay cubiertas en depósito. Cargalas en 📦 Stock.</p>';
+      <div class="mini"></div><div class="tx"><b>${c.serie}</b>${[c.marca,c.modelo,c.medida,c.anio,c.cod_recapado?'Recap. '+c.cod_recapado:null].filter(Boolean).join(' · ')}</div>${tagCond(c)}</div>`).join('') : '<p class="nota">No hay cubiertas en depósito. Cargalas en 📦 Stock.</p>';
 }
 function tagCond(c){
   const usada = movs.some(m=>m.cubierta_id===c.id && (m.tipo==='colocacion'||m.tipo==='rotacion'||m.tipo==='retiro'||m.tipo==='descarte'));
@@ -520,47 +526,58 @@ let editId=null;
 function filtroStock(b){ filtroSt=b.dataset.f; document.querySelectorAll('#st-filt button').forEach(x=>x.classList.toggle('on',x===b)); renderStock(); }
 function renderStock(){
   const q=($('st-buscar').value||'').toLowerCase();
-  const L=cubiertas.filter(c=>c.estado!=='descarte' && (filtroSt==='todas'||c.estado===filtroSt) && (!q||(c.serie+' '+(c.marca||'')+' '+(c.proveedor||'')).toLowerCase().includes(q)));
+  const L=cubiertas.filter(c=>c.estado!=='descarte' && (filtroSt==='todas'||c.estado===filtroSt) && (!q||(c.serie+' '+(c.marca||'')+' '+(c.proveedor||'')+' '+(c.cod_recapado||'')).toLowerCase().includes(q)));
   $('st-tit').textContent=`Stock · ${cubiertas.filter(c=>c.estado==='stock').length} en depósito · ${cubiertas.filter(c=>c.estado==='colocada').length} colocadas`;
   $('st-lista').innerHTML = L.length ? L.map(c=>{ const pr=precios.filter(p=>p.cubierta_id===c.id); return `<div class="lista-row">
-      <div><strong>${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}${c.estado==='colocada'?' · 🚛 '+c.unidad+' '+nombrePos(c.posicion):''}${esAdmin&&pr.length?' · '+pr.map(p=>(p.tipo==='recapado'?'recap. ':'')+pesos(p.monto)).join(' + '):''}</span></div>
+      <div><strong>${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida,c.anio?'Año '+c.anio:null,c.cod_recapado?'Recap. '+c.cod_recapado:null].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}${c.estado==='colocada'?' · 🚛 '+c.unidad+' '+nombrePos(c.posicion):''}${esAdmin&&pr.length?' · '+pr.map(p=>(p.tipo==='recapado'?'recap. ':'')+pesos(p.monto)).join(' + '):''}</span></div>
       <div style="white-space:nowrap"><button class="b-edit" onclick="editarCub(${c.id})">Editar</button> <button class="b-edit" onclick="abrirRecapado(${c.id})">Recapado</button></div></div>`; }).join('') : '<p class="nota">Sin cubiertas.</p>';
 }
-function limpiarForm(){ editId=null; ['f-serie','f-marca','f-modelo','f-medida','f-prov','f-frecap','f-precio','f-obs'].forEach(i=>$(i).value=''); $('f-recap').value=0; $('f-err').textContent='';
+function armarSeries(){
+  const n=Math.min(20,Math.max(1,parseInt($('f-cant').value)||1)), box=$('f-series'), prev=[...box.querySelectorAll('input')].map(i=>i.value);
+  $('f-serie-box').style.visibility = n>1 ? 'hidden' : '';
+  box.innerHTML = n>1 ? '<label>N° de serie de cada una *</label><div class="fila2">'+Array.from({length:n},(_,i)=>`<input class="f-sn" placeholder="Cubierta ${i+1}" value="${(prev[i]||'').replace(/"/g,'')}">`).join('')+'</div>' : '';
+}
+function limpiarForm(){ editId=null; ['f-serie','f-marca','f-modelo','f-medida','f-prov','f-frecap','f-precio','f-obs','f-anio','f-codrecap'].forEach(i=>$(i).value=''); $('f-recap').value=0; $('f-err').textContent=''; $('f-cant').value=1; armarSeries(); $('f-cant-box').style.display='';
   $('f-tit').textContent='Alta de cubierta'; $('f-btn').textContent='Agregar al stock'; $('f-cancel').style.display='none'; $('f-serie').disabled=false; }
 function editarCub(id){ const c=cubiertas.find(x=>x.id===id); editId=id;
   $('f-serie').value=c.serie; $('f-marca').value=c.marca||''; $('f-modelo').value=c.modelo||''; $('f-medida').value=c.medida||''; $('f-prov').value=c.proveedor||'';
-  $('f-recap').value=c.recapados||0; $('f-frecap').value=c.fecha_recapado||''; $('f-obs').value=c.obs||''; $('f-precio').value='';
+  $('f-recap').value=c.recapados||0; $('f-frecap').value=c.fecha_recapado||''; $('f-anio').value=c.anio||''; $('f-codrecap').value=c.cod_recapado||''; $('f-cant').value=1; armarSeries(); $('f-cant-box').style.display='none'; $('f-obs').value=c.obs||''; $('f-precio').value='';
   $('f-tit').textContent='Editar '+c.serie; $('f-btn').textContent='Guardar cambios'; $('f-cancel').style.display='block'; window.scrollTo(0,0); }
 async function guardarCubierta(){
-  const d={ serie:$('f-serie').value.trim().toUpperCase(), marca:$('f-marca').value.trim()||null, modelo:$('f-modelo').value.trim()||null, medida:$('f-medida').value.trim()||null,
-    proveedor:$('f-prov').value.trim()||null, recapados:parseInt($('f-recap').value)||0, fecha_recapado:$('f-frecap').value||null, obs:$('f-obs').value.trim()||null };
-  if(!d.serie){ $('f-err').textContent='Poné el N° de serie.'; return; }
+  const d={ marca:$('f-marca').value.trim()||null, modelo:$('f-modelo').value.trim()||null, medida:$('f-medida').value.trim()||null,
+    proveedor:$('f-prov').value.trim()||null, recapados:parseInt($('f-recap').value)||0, fecha_recapado:$('f-frecap').value||null, obs:$('f-obs').value.trim()||null,
+    anio:$('f-anio').value.trim()||null, cod_recapado:$('f-codrecap').value.trim().toUpperCase()||null };
+  const multi=!editId && (parseInt($('f-cant').value)||1)>1;
+  const series = multi ? [...document.querySelectorAll('.f-sn')].map(i=>i.value.trim().toUpperCase()) : [$('f-serie').value.trim().toUpperCase()];
+  if(series.some(x=>!x)){ $('f-err').textContent = multi ? 'Completá el N° de serie de todas las cubiertas.' : 'Poné el N° de serie.'; return; }
+  if(new Set(series).size!==series.length){ $('f-err').textContent='Hay N° de serie repetidos.'; return; }
+  const ya=series.filter(x=>cubiertas.some(c=>c.serie===x && c.id!==editId));
+  if(ya.length){ $('f-err').textContent='Ya existe'+(ya.length>1?'n':'')+': '+ya.join(', '); return; }
   const precio=num($('f-precio').value);
-  let id=editId, e;
-  if(editId){ e=(await sb.from('cubiertas').update(d).eq('id',editId)).error; }
+  let ids=[], e;
+  if(editId){ e=(await sb.from('cubiertas').update({...d,serie:series[0]}).eq('id',editId)).error; ids=[editId]; }
   else {
-    const r=await sb.from('cubiertas').insert([{...d,estado:'stock'}]).select('id').single(); e=r.error;
-    if(!e){ id=r.data.id; await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:hoyISO(),tipo:'alta',motivo:d.proveedor?'Proveedor: '+d.proveedor:null,usuario}]); }
+    const r=await sb.from('cubiertas').insert(series.map(x=>({...d,serie:x,estado:'stock'}))).select('id'); e=r.error;
+    if(!e){ ids=r.data.map(x=>x.id); await sb.from('cubiertas_mov').insert(ids.map(id=>({cubierta_id:id,fecha:hoyISO(),tipo:'alta',motivo:(d.proveedor?'Proveedor: '+d.proveedor:'')+(multi?(d.proveedor?' · ':'')+'Alta de '+series.length+' juntas':'')||null,usuario}))); }
   }
   if(e){ $('f-err').textContent = (e.message||'').includes('duplicate') ? 'Ya existe una cubierta con ese N° de serie.' : 'Error: '+e.message; return; }
-  if(esAdmin && precio>0) await sb.from('cubiertas_precios').insert([{cubierta_id:id,tipo:d.recapados&&!editId?'recapado':'compra',monto:precio,fecha:hoyISO()}]);
+  if(esAdmin && precio>0) await sb.from('cubiertas_precios').insert(ids.map(id=>({cubierta_id:id,tipo:d.recapados&&!editId?'recapado':'compra',monto:precio,fecha:hoyISO()})));
   limpiarForm(); await refrescar();
 }
 function abrirRecapado(id){
   const c=cubiertas.find(x=>x.id===id);
   if(c.estado==='colocada'){ alert('Esta cubierta está colocada. Sacala primero (motivo "A recapar") y cuando vuelva cargá el recapado.'); return; }
   $('md').innerHTML=`<h4>Registrar recapado</h4><div class="pz">${c.serie} · pasa a recapado N° ${(c.recapados||0)+1}</div>
-    <label>Fecha del recapado</label><input id="r-fecha" type="date" value="${hoyISO()}">
+    <div class="fila2"><div><label>Fecha del recapado</label><input id="r-fecha" type="date" value="${hoyISO()}"></div><div><label>Código de recapado</label><input id="r-cod" placeholder="Ej: DB 36/25"></div></div>
     <label>Proveedor</label><input id="r-prov" value="${c.proveedor||''}">
     <div class="solo-admin"><label>Precio del recapado ($)</label><input id="r-precio" type="number"></div><div class="err" id="m-err"></div>
     <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confRecapado(${id})">Guardar</button></div>`;
   $('ov').classList.add('show');
 }
 async function confRecapado(id){
-  const c=cubiertas.find(x=>x.id===id), f=$('r-fecha').value, prov=$('r-prov').value.trim()||null, n=(c.recapados||0)+1;
-  let e=(await sb.from('cubiertas').update({recapados:n,fecha_recapado:f,proveedor:prov,estado:'stock',motivo_baja:null}).eq('id',id)).error;
-  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:f,tipo:'recapado',motivo:'Recapado N° '+n+(prov?' · '+prov:''),usuario}])).error;
+  const c=cubiertas.find(x=>x.id===id), f=$('r-fecha').value, prov=$('r-prov').value.trim()||null, n=(c.recapados||0)+1, cod=$('r-cod').value.trim().toUpperCase()||null;
+  let e=(await sb.from('cubiertas').update({recapados:n,fecha_recapado:f,cod_recapado:cod,proveedor:prov,estado:'stock',motivo_baja:null}).eq('id',id)).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:f,tipo:'recapado',motivo:'Recapado N° '+n+(cod?' ('+cod+')':'')+(prov?' · '+prov:''),usuario}])).error;
   if(e){ $('m-err').textContent='Error: '+e.message; return; }
   const pr=num(($('r-precio')||{}).value); if(esAdmin&&pr>0) await sb.from('cubiertas_precios').insert([{cubierta_id:id,tipo:'recapado',monto:pr,fecha:f}]);
   cerrarModal(); await refrescar();

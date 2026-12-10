@@ -117,8 +117,8 @@
         <label>Unidad</label>
         <select id="t-unidad" onchange="onUnidadChange()">
           <option value="">- Seleccionar -</option>
-          <optgroup label="Tractores"><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>ILC195</option><option>FHQ054</option><option>NBA064</option></optgroup>
-          <optgroup label="Semirremolques"><option>AF410OZ</option><option>AF505BN</option><option>AH139PO</option><option>AI080DL</option><option>AC877SB</option><option>AC007MG</option><option>NSN381</option><option>AI129JC</option><option>IQP194</option></optgroup>
+          <optgroup label="Tractores"><option>AI385ZE</option><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>FHQ054</option></optgroup>
+          <optgroup label="Semirremolques"><option>AI129JC</option><option>AI080DL</option><option>AH139PO</option><option>AF505BN</option><option>AF410OZ</option><option>AC877SB</option><option>AC007MG</option><option>NSN381</option><option>IQP194</option><option>IHJ022</option></optgroup>
           <optgroup label="Otro"><option value="__otro__">Otro...</option></optgroup>
         </select>
         <div id="otro-unidad-box" class="hidden" style="margin-top:6px"><input type="text" id="otro-unidad-txt" placeholder="Ej: Camioneta, Tractor rural, Acoplado..."></div>
@@ -209,8 +209,8 @@
         <div class="filter-row">
           <select id="hist-unidad-filter" onchange="loadHistorial()">
             <option value="">Todas las unidades</option>
-            <optgroup label="Tractores"><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>ILC195</option><option>FHQ054</option><option>NBA064</option></optgroup>
-            <optgroup label="Semirremolques"><option>AF410OZ</option><option>AF505BN</option><option>AH139PO</option><option>AI080DL</option><option>AC877SB</option><option>AC007MG</option><option>NSN381</option><option>AI129JC</option><option>IQP194</option></optgroup>
+            <optgroup label="Tractores"><option>AI385ZE</option><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>FHQ054</option></optgroup>
+            <optgroup label="Semirremolques"><option>AI129JC</option><option>AI080DL</option><option>AH139PO</option><option>AF505BN</option><option>AF410OZ</option><option>AC877SB</option><option>AC007MG</option><option>NSN381</option><option>IQP194</option><option>IHJ022</option></optgroup><optgroup label="Vendidos"><option>ILC195</option><option>NBA064</option></optgroup>
           </select>
           <select id="hist-tipo-filter" onchange="loadHistorial()">
             <option value="">Todos los tipos</option>
@@ -251,8 +251,8 @@
         <label>Unidad</label>
         <select id="exp-unidad">
           <option value="">Todas las unidades</option>
-          <optgroup label="Tractores"><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>ILC195</option><option>FHQ054</option><option>NBA064</option></optgroup>
-          <optgroup label="Semirremolques"><option>AF410OZ</option><option>AF505BN</option><option>AH139PO</option><option>AI080DL</option><option>AC877SB</option><option>AC007MG</option><option>NSN381</option><option>AI129JC</option><option>IQP194</option></optgroup>
+          <optgroup label="Tractores"><option>AI385ZE</option><option>AH710TK</option><option>AG949PU</option><option>AB170TF</option><option>MAT440</option><option>KPB020</option><option>FHQ054</option></optgroup>
+          <optgroup label="Semirremolques"><option>AI129JC</option><option>AI080DL</option><option>AH139PO</option><option>AF505BN</option><option>AF410OZ</option><option>AC877SB</option><option>AC007MG</option><option>NSN381</option><option>IQP194</option><option>IHJ022</option></optgroup><optgroup label="Vendidos"><option>ILC195</option><option>NBA064</option></optgroup>
         </select>
         <label>Mes</label>
         <select id="exp-mes"><option value="">Todos los meses</option></select>
@@ -355,8 +355,8 @@ async function autoCargarKM(unidad){
   }
 }
 function getUnidadFinal(){const v=document.getElementById("t-unidad").value;if(v==="__otro__")return document.getElementById("otro-unidad-txt").value.trim()||null;return v||null;}
-const TRACTORES=["AH710TK","AG949PU","AB170TF","MAT440","KPB020","ILC195","FHQ054","NBA064"];
-const SEMIS=["AF410OZ","AF505BN","AH139PO","AI080DL","AC877SB","AC007MG","NSN381","AI129JC","IQP194"];
+const TRACTORES=["AI385ZE","AH710TK","AG949PU","AB170TF","MAT440","KPB020","FHQ054","ILC195","NBA064"];
+const SEMIS=["AI129JC","AI080DL","AH139PO","AF505BN","AF410OZ","AC877SB","AC007MG","NSN381","IQP194","IHJ022"];
 const TRIPLES_S=["AF410OZ","AF505BN","AI129JC","NSN381","IQP194"];
 function updateEjes(){
   const u=getUnidadFinal()||"";
