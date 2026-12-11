@@ -28,7 +28,11 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
 .t-nueva{background:#EAF3DE;color:#27500A}.t-recap{background:#FAEEDA;color:#633806}.t-usada{background:#f0f0f0;color:#555}
 .solo-admin{display:none}.admin .solo-admin{display:block}
 /* alertas */
-.al-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.al-res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}.al-m{cursor:pointer}.al-m.on{outline:2px solid #1E6FAF}.al-m.s{border-color:#999}.al-m.s b{color:#666}
+.c .sv{font-size:7px;color:#ddd;margin-top:1px;white-space:nowrap}
+.tl .ev .ed{float:right;background:none;border:none;color:#1E6FAF;font-size:12px;cursor:pointer;padding:0 2px}
+.tl .ev.servicio::before{background:#BA7517}.tl .ev.baja::before{background:#444}
+.f-snrow{display:grid;grid-template-columns:1fr 90px;gap:6px;margin-bottom:6px}
 .al-m{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:5px solid #ccc}
 .al-m b{font-size:24px;display:block}.al-m span{font-size:11px;color:#666}
 .al-m.r{border-color:#E24B4A}.al-m.r b{color:#C00000}.al-m.a{border-color:#EF9F27}.al-m.a b{color:#BA7517}.al-m.v{border-color:#639922}.al-m.v b{color:#3B6D11}
@@ -137,9 +141,10 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
   <!-- ALERTAS -->
   <div id="screen-alertas" class="screen active">
     <div class="al-res">
-      <div class="al-m r"><b id="a-r">0</b><span>Para rotar ya</span></div>
-      <div class="al-m a"><b id="a-a">0</b><span>Próximas (menos de 5.000 km)</span></div>
-      <div class="al-m v"><b id="a-v">0</b><span>En orden</span></div>
+      <div class="al-m r" onclick="verAl('alerta')"><b id="a-r">0</b><span>Para rotar ya</span></div>
+      <div class="al-m a" onclick="verAl('alerta')"><b id="a-a">0</b><span>Próximas (menos de 5.000 km)</span></div>
+      <div class="al-m v" onclick="verAl('verde')"><b id="a-v">0</b><span>En orden (tocá para ver)</span></div>
+      <div class="al-m s" onclick="verAl('sin')"><b id="a-s">0</b><span>Sin dato de rotación</span></div>
     </div>
     <div class="card"><div id="a-lista"></div></div>
     <p class="nota">Tractor: km del camión (último dato entre cargas de gas oil y movimientos de cubiertas) menos el km de cuando se colocó o rotó. Semi: km que hizo ese semi en Viajes desde la fecha de colocación o rotación.</p>
@@ -162,6 +167,7 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
           <button class="btn btn-sec" onclick="abrirSacar('stock')">📦 Sacar al stock</button>
           <button class="btn" style="background:#FCEBEB;color:#A32D2D;border:1.5px solid #E24B4A" onclick="abrirSacar('descarte')">🗑️ Descarte</button>
           <button class="btn btn-sec" onclick="abrirDatos()">✏️ Datos</button>
+          <button class="btn btn-sec" onclick="abrirServicio()">🔧 Servicio</button>
           <button class="btn btn-sec" onclick="verHistorialSel()">📜 Historial</button>
         </div>
       </div>
@@ -194,6 +200,10 @@ select:focus,input:focus{outline:none;border-color:#1E6FAF}
         <div><label>Medida</label><input id="f-medida" placeholder="Ej: 295/80 R22.5"></div>
       </div>
       <label>Proveedor</label><input id="f-prov" placeholder="Ej: Neumáticos Rafaela">
+      <div class="fila2">
+        <div><label>Condición</label><select id="f-cond" onchange="$('f-kmprev-box').style.display=this.value==='usada'?'':'none'"><option value="nueva">Nueva</option><option value="usada">Usada</option></select></div>
+        <div id="f-kmprev-box" style="display:none"><label>Km que ya traía <span style="font-weight:400;color:#888">(si lo sabés)</span></label><input id="f-kmprev" type="number" inputmode="numeric" placeholder="Ej: 60000"></div>
+      </div>
       <div class="fila2">
         <div><label>Recapados (cantidad)</label><input id="f-recap" type="number" value="0" min="0"></div>
         <div><label>Código de recapado</label><input id="f-codrecap" placeholder="Ej: DB 36/25"></div>
@@ -299,27 +309,57 @@ function recorrido(c){
   const act=cargasKm[c.unidad]; if(!act || c.km_mov==null) return null;
   return Math.max(0, act.km-num(c.km_mov));
 }
+function kmPos(c){ // km hechos en la posición actual (sin depender de la próxima rotación)
+  if(c.estado!=='colocada') return 0;
+  if(esSemiPos(c.posicion)) return c.fecha_mov ? semiKm.filter(s=>s.semi===c.unidad && s.fecha>=c.fecha_mov).reduce((a,s)=>a+num(s.km),0) : 0;
+  const act=cargasKm[c.unidad]; return (act && c.km_mov!=null) ? Math.max(0, act.km-num(c.km_mov)) : 0;
+}
+const ABRE=['colocacion','rotacion'], CIERRA=['rotacion','retiro','descarte'];
+function tramos(c){ // [{desde, km}] de cada vez que estuvo colocada (ya terminadas)
+  const M=movs.filter(m=>m.cubierta_id===c.id && (ABRE.includes(m.tipo)||CIERRA.includes(m.tipo)));
+  const T=[];
+  M.forEach((m,i)=>{ if(!ABRE.includes(m.tipo)) return; const sig=M.slice(i+1).find(x=>CIERRA.includes(x.tipo)); if(!sig) return; const k=kmHecho(m,sig); if(k>0) T.push({desde:m.fecha,km:k}); });
+  return T;
+}
+function kmVida(c){
+  const T=tramos(c), act=kmPos(c);
+  const total=num(c.km_previos)+T.reduce((a,t)=>a+t.km,0)+act;
+  const recap=c.recapados&&c.fecha_recapado ? T.filter(t=>t.desde>=c.fecha_recapado).reduce((a,t)=>a+t.km,0)+(c.fecha_mov>=c.fecha_recapado?act:0) : null;
+  return {total,recap};
+}
+const kmTxt = c => { const k=kmVida(c); return k.total>0 ? mil(k.total)+' km'+(k.recap!=null?' ('+mil(k.recap)+' desde recap.)':'') : ''; };
 function estadoAlerta(c){
   const rec=recorrido(c); if(rec==null) return null;
   const falta=num(c.rotar_cada)-rec;
   return { rec, falta, nivel: falta<=0?'rojo':falta<AMARILLO?'amar':'verde' };
 }
+let alVer='alerta';
+function verAl(v){ alVer=v; renderAlertas(); }
 function renderAlertas(){
   const col=cubiertas.filter(c=>c.estado==='colocada').map(c=>({c,e:estadoAlerta(c)}));
   const r=col.filter(x=>x.e&&x.e.nivel==='rojo'), a=col.filter(x=>x.e&&x.e.nivel==='amar'), v=col.filter(x=>x.e&&x.e.nivel==='verde');
-  const sinDato=col.filter(x=>!x.e).length;
-  $('a-r').textContent=r.length; $('a-a').textContent=a.length; $('a-v').textContent=v.length;
+  const sin=col.filter(x=>!x.e);
+  $('a-r').textContent=r.length; $('a-a').textContent=a.length; $('a-v').textContent=v.length; $('a-s').textContent=sin.length;
+  document.querySelectorAll('.al-m').forEach(el=>el.classList.toggle('on', (alVer==='alerta'&&(el.classList.contains('r')||el.classList.contains('a'))) || (alVer==='verde'&&el.classList.contains('v')) || (alVer==='sin'&&el.classList.contains('s'))));
   const n=r.length+a.length; $('n-alertas').textContent=n; $('n-alertas').style.display=n?'':'none';
-  const lista=[...r,...a].sort((x,y)=>x.e.falta-y.e.falta);
-  $('a-lista').innerHTML = (lista.length ? lista.map(({c,e})=>{ const col=e.nivel==='rojo'?'#E24B4A':'#EF9F27', pct=Math.min(100,e.rec/num(c.rotar_cada)*100);
+  const ord=(x,y)=>x.c.unidad.localeCompare(y.c.unidad)||x.c.posicion.localeCompare(y.c.posicion);
+  if(alVer==='sin'){
+    $('a-lista').innerHTML = '<p class="section-title">Sin dato de próxima rotación o de km</p>'+(sin.length ? sin.sort(ord).map(({c})=>`<div class="al"><div class="dot" style="background:#999"></div>
+      <div><div class="cam">${c.unidad}<span>${esSemiPos(c.posicion)?'Semi':'Tractor'}</span></div><div class="pos">${nombrePos(c.posicion)}</div>
+        <div class="sub">${c.serie} · ${c.marca||''} · ${!c.rotar_cada?'falta la próxima rotación':'falta el km de colocación'}</div></div>
+      <div class="est" style="color:#666">Cargalo en ✏️ Datos<a onclick="irACamion('${c.unidad}','${esSemiPos(c.posicion)?'S':'T'}')">Ver en el camión →</a></div></div>`).join('') : '<p class="nota" style="text-align:center;padding:12px">✅ Todas tienen su dato.</p>');
+    return;
+  }
+  const lista = alVer==='verde' ? v.sort((x,y)=>x.e.falta-y.e.falta) : [...r,...a].sort((x,y)=>x.e.falta-y.e.falta);
+  $('a-lista').innerHTML = (alVer==='verde'?'<p class="section-title">En orden</p>':'')+(lista.length ? lista.map(({c,e})=>{ const col=e.nivel==='rojo'?'#E24B4A':e.nivel==='amar'?'#EF9F27':'#639922', pct=Math.min(100,e.rec/num(c.rotar_cada)*100);
     return `<div class="al"><div class="dot" style="background:${col}"></div>
       <div><div class="cam">${c.unidad}<span>${esSemiPos(c.posicion)?'Semi':'Tractor'}</span></div>
         <div class="pos">${nombrePos(c.posicion)}</div>
         <div class="sub">${c.serie} · ${c.marca||''}${c.recapados?' R'+c.recapados:''} · desde ${fFecha(c.fecha_mov)}</div>
         <div class="sub">${mil(e.rec)} de ${mil(c.rotar_cada)} km</div><div class="bar"><div style="width:${pct}%;background:${col}"></div></div></div>
-      <div class="est" style="color:${e.nivel==='rojo'?'#C00000':'#BA7517'}">${e.falta<=0?'PASADA '+mil(-e.falta)+' km':'Faltan '+mil(e.falta)+' km'}<a onclick="irACamion('${c.unidad}','${esSemiPos(c.posicion)?'S':'T'}')">Ver en el camión →</a></div></div>`; }).join('')
-    : '<p class="nota" style="text-align:center;padding:12px">✅ No hay cubiertas para rotar ni próximas.</p>')
-    + (sinDato?`<p class="nota" style="margin-top:8px">${sinDato} cubiertas colocadas sin dato de próxima rotación o de km: no generan alerta.</p>`:'');
+      <div class="est" style="color:${e.nivel==='rojo'?'#C00000':e.nivel==='amar'?'#BA7517':'#3B6D11'}">${e.falta<=0?'PASADA '+mil(-e.falta)+' km':'Faltan '+mil(e.falta)+' km'}<a onclick="irACamion('${c.unidad}','${esSemiPos(c.posicion)?'S':'T'}')">Ver en el camión →</a></div></div>`; }).join('')
+    : `<p class="nota" style="text-align:center;padding:12px">${alVer==='verde'?'No hay cubiertas en orden con dato cargado.':'✅ No hay cubiertas para rotar ni próximas.'}</p>`)
+    + (alVer==='alerta'&&sin.length?`<p class="nota" style="margin-top:8px">${sin.length} cubiertas colocadas sin dato de próxima rotación o de km: no generan alerta. <a style="color:#1E6FAF;cursor:pointer" onclick="verAl('sin')">Ver cuáles</a></p>`:'');
 }
 function irACamion(u,v){
   vista=v; if(v==='T') $('u-tractor').value=u; else $('u-semi').value=u;
@@ -341,8 +381,10 @@ function slot(unidad,code,lb){
   const target = sel && !c && !(sel.tipo==='pos' && sel.unidad===unidad && sel.pos===code);
   const cls = c ? ('c'+(isSel?' sel':'')+(e&&e.nivel==='rojo'?' rojo':e&&e.nivel==='amar'?' amar':'')) : ('c vacia'+(target?' target':''));
   const attrs=`data-u="${unidad}" data-p="${code}" onclick="clickPos('${unidad}','${code}')" ondragover="event.preventDefault()" ondrop="event.preventDefault();clickPos('${unidad}','${code}')"`+(c?` draggable="true" ondragstart="dragPos('${unidad}','${code}')"`:'');
-  return `<div class="${cls}" ${attrs}><span class="lb">${lb||''}</span>${c?`<b>${c.serie}</b><i>${[c.marca,c.anio].filter(Boolean).join(' · ')}</i>${c.recapados?'<span class="rc">R'+c.recapados+(c.cod_recapado?' '+c.cod_recapado:'')+'</span>':''}`:(target?'Soltá acá':'vacía')}</div>`;
+  return `<div class="${cls}" ${attrs}><span class="lb">${lb||''}</span>${c?`<b>${c.serie}</b><i>${[c.marca,c.anio].filter(Boolean).join(' · ')}</i>${c.recapados?'<span class="rc">R'+c.recapados+(c.cod_recapado?' '+c.cod_recapado:'')+'</span>':''}${ultServ(c)}`:(target?'Soltá acá':'vacía')}</div>`;
 }
+const ABRV={Balanceo:'Bal.',Emparche:'Emp.',Alineación:'Alin.',Otro:'Serv.'};
+function ultServ(c){ const m=movs.filter(x=>x.cubierta_id===c.id&&x.tipo==='servicio').pop(); return m?`<span class="sv">🔧 ${ABRV[m.motivo]||m.motivo||'Serv.'} ${fFecha(m.fecha).slice(0,5)}</span>`:''; }
 function render(){
   $('b-t').classList.toggle('on',vista==='T'); $('b-s').classList.toggle('on',vista==='S');
   $('u-tractor').style.display=vista==='T'?'':'none'; $('u-semi').style.display=vista==='S'?'':'none';
@@ -374,10 +416,10 @@ function renderStockLateral(){
   const st=cubiertas.filter(c=>c.estado==='stock' && (!q || (c.serie+' '+(c.marca||'')+' '+(c.modelo||'')).toLowerCase().includes(q)));
   $('sl-tit').textContent='Stock en depósito · '+cubiertas.filter(c=>c.estado==='stock').length+' cubiertas';
   $('sl-lista').innerHTML = st.length ? st.map(c=>`<div class="it${sel&&sel.tipo==='stock'&&sel.id===c.id?' sel':''}" draggable="true" ondragstart="sel={tipo:'stock',id:${c.id}}" onclick="clickStock(${c.id})">
-      <div class="mini"></div><div class="tx"><b>${c.serie}</b>${[c.marca,c.modelo,c.medida,c.anio,c.cod_recapado?'Recap. '+c.cod_recapado:null].filter(Boolean).join(' · ')}</div>${tagCond(c)}</div>`).join('') : '<p class="nota">No hay cubiertas en depósito. Cargalas en 📦 Stock.</p>';
+      <div class="mini"></div><div class="tx"><b>${c.serie}</b>${[c.marca,c.modelo,c.medida,c.anio,c.cod_recapado?'Recap. '+c.cod_recapado:null,kmTxt(c)||null].filter(Boolean).join(' · ')}</div>${tagCond(c)}</div>`).join('') : '<p class="nota">No hay cubiertas en depósito. Cargalas en 📦 Stock.</p>';
 }
 function tagCond(c){
-  const usada = movs.some(m=>m.cubierta_id===c.id && (m.tipo==='colocacion'||m.tipo==='rotacion'||m.tipo==='retiro'||m.tipo==='descarte'));
+  const usada = c.usada || num(c.km_previos)>0 || movs.some(m=>m.cubierta_id===c.id && (m.tipo==='colocacion'||m.tipo==='rotacion'||m.tipo==='retiro'||m.tipo==='descarte'));
   return c.recapados ? `<span class="tag t-recap">Recap. ${c.recapados}${c.fecha_recapado?' · '+fFecha(c.fecha_recapado).slice(3):''}</span>` : usada ? '<span class="tag t-usada">Usada</span>' : '<span class="tag t-nueva">Nueva</span>';
 }
 function clickStock(id){ sel = (sel&&sel.tipo==='stock'&&sel.id===id) ? null : {tipo:'stock',id}; render(); }
@@ -404,7 +446,7 @@ function campoKm(unidad,esSemi){
     : `<label>Km actual del camión *</label><input id="m-km" type="number" inputmode="numeric" style="border-color:#1E6FAF;font-weight:700;font-size:15px"><div class="nota">${k?'Referencia: '+mil(k.km)+' km ('+k.origen+', '+fFecha(k.fecha)+')':'Sin km de referencia'}</div>`;
 }
 const campoFecha = () => `<label>Fecha</label><input id="m-fecha" type="date" value="${hoyISO()}">`;
-const campoRotar = () => `<label>Próxima rotación en *</label><div style="display:flex;gap:8px;align-items:center"><input id="m-rotar" type="number" inputmode="numeric" placeholder="Ej: 25000" oninput="avisoRotar()"><span style="font-size:13px;color:#555">km</span></div><div class="aviso-r" id="m-aviso" style="display:none"></div>`;
+const campoRotar = (opc) => `<label>Próxima rotación en ${opc?'<span style="font-weight:400;color:#888">(opcional)</span>':'*'}</label><div style="display:flex;gap:8px;align-items:center"><input id="m-rotar" type="number" inputmode="numeric" placeholder="Ej: 25000" oninput="avisoRotar()"><span style="font-size:13px;color:#555">km</span></div><div class="aviso-r" id="m-aviso" style="display:none"></div>`;
 function avisoRotar(){
   const n=num($('m-rotar').value), km=num(($('m-km')||{}).value), el=$('m-aviso'); if(!n){ el.style.display='none'; return; }
   el.style.display='block';
@@ -431,11 +473,29 @@ async function confDatos(id){
   if(e){ $('m-err').textContent='Error: '+e.message; return; }
   cerrarModal(); await refrescar();
 }
+let servTipo='Balanceo';
+function abrirServicio(){
+  if(!sel||sel.tipo!=='pos') return; const c=cubEn(sel.unidad,sel.pos); if(!c) return; servTipo='Balanceo';
+  const tipos=['Balanceo','Emparche','Alineación','Otro'];
+  $('md').innerHTML=`<h4>Registrar servicio</h4><div class="pz">${c.unidad} · ${nombrePos(c.posicion)} · <b>${c.serie}</b></div>
+    <label>¿Qué se hizo?</label><div class="chips" id="s-tipo">${tipos.map(t=>`<button class="${t===servTipo?'on':''}" onclick="servTipo='${t}';document.querySelectorAll('#s-tipo button').forEach(b=>b.classList.toggle('on',b.textContent==='${t}'))">${t}</button>`).join('')}</div>
+    <div class="nota">Para rotaciones usá el intercambio de posiciones (tocá una cubierta y después la otra).</div>
+    <div class="fila2"><div>${campoFecha()}</div><div><label>Km del camión <span style="font-weight:400;color:#888">(opcional)</span></label><input id="m-km" type="number" inputmode="numeric"></div></div>
+    <label>Observación</label><input id="m-obs" placeholder="Ej: emparche lateral"><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confServicio(${c.id})">Guardar</button></div>`;
+  $('ov').classList.add('show');
+}
+async function confServicio(id){
+  const c=cubiertas.find(x=>x.id===id), km=$('m-km').value;
+  const e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:$('m-fecha').value||hoyISO(),tipo:'servicio',motivo:servTipo,unidad:c.unidad,posicion:c.posicion,km:km?num(km):null,obs:$('m-obs').value.trim()||null,usuario}])).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  cerrarModal(); await refrescar();
+}
 function abrirColocar(id,u,p){
   const c=cubiertas.find(x=>x.id===id), semi=esSemiPos(p);
   $('md').innerHTML=`<h4>Colocar cubierta</h4><div class="pz">${u} · ${nombrePos(p)}</div>
-    <div class="mv"><div class="it" style="border:none;padding:0;margin:0;background:none"><div class="mini"></div></div><div><b>${c.serie}</b> · ${[c.marca,c.modelo,c.medida].filter(Boolean).join(' ')} ${c.recapados?'· Recap. '+c.recapados:''}</div></div>
-    ${campoKm(u,semi)}<div class="fila2"><div>${campoFecha()}</div><div><label>Cargó</label><input value="${usuario}" disabled></div></div>${campoRotar()}
+    <div class="mv"><div class="it" style="border:none;padding:0;margin:0;background:none"><div class="mini"></div></div><div><b>${c.serie}</b> · ${[c.marca,c.modelo,c.medida].filter(Boolean).join(' ')} ${c.recapados?'· Recap. '+c.recapados:''}${kmTxt(c)?' · lleva '+kmTxt(c):''}</div></div>
+    ${campoKm(u,semi)}<div class="fila2"><div>${campoFecha()}</div><div><label>Cargó</label><input value="${usuario}" disabled></div></div>${campoRotar(semi)}
     <label>Observación</label><input id="m-obs" placeholder="Opcional"><div class="err" id="m-err"></div>
     <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confColocar(${id},'${u}','${p}')">Confirmar</button></div>`;
   $('ov').classList.add('show'); $('m-km').addEventListener('input',avisoRotar);
@@ -443,12 +503,12 @@ function abrirColocar(id,u,p){
 async function confColocar(id,u,p){
   const semi=esSemiPos(p), km=$('m-km').value, rotar=num($('m-rotar').value), fecha=$('m-fecha').value;
   if(!semi && !km){ $('m-err').textContent='Poné el km actual del camión.'; return; }
-  if(!rotar){ $('m-err').textContent='Poné a cuántos km toca la próxima rotación.'; return; }
+  if(!rotar && !semi){ $('m-err').textContent='Poné a cuántos km toca la próxima rotación.'; return; }
   const kmN = km?num(km):null;
   if(!semi && cargasKm[u] && kmN < cargasKm[u].km-1000 && !confirm('El km que pusiste ('+mil(kmN)+') es menor al último conocido ('+mil(cargasKm[u].km)+'). ¿Está bien?')) return;
-  const upd={estado:'colocada',unidad:u,posicion:p,fecha_mov:fecha,km_mov:kmN,rotar_cada:rotar,motivo_baja:null};
+  const upd={estado:'colocada',unidad:u,posicion:p,fecha_mov:fecha,km_mov:kmN,rotar_cada:rotar||null,motivo_baja:null};
   let e=(await sb.from('cubiertas').update(upd).eq('id',id)).error;
-  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha,tipo:'colocacion',unidad:u,posicion:p,km:kmN,rotar_cada:rotar,obs:$('m-obs').value.trim()||null,usuario}])).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha,tipo:'colocacion',unidad:u,posicion:p,km:kmN,rotar_cada:rotar||null,obs:$('m-obs').value.trim()||null,usuario}])).error;
   if(e){ $('m-err').textContent='Error: '+e.message; return; }
   cerrarModal(); sel=null; await refrescar();
 }
@@ -457,7 +517,7 @@ function abrirRotar(u1,p1,u2,p2){
   const tractorKm = !(semiDest&&semiOrig);
   $('md').innerHTML=`<h4>${b?'Rotación (intercambio)':'Rotación'}</h4>
     <div class="pz"><b>${a.serie}</b>: ${u1} · ${nombrePos(p1)} → ${u2} · ${nombrePos(p2)}${b?`<br><b>${b.serie}</b>: ${u2} · ${nombrePos(p2)} → ${u1} · ${nombrePos(p1)}`:''}</div>
-    ${campoKm(semiDest?u1:u2, !tractorKm)}<div class="fila2"><div>${campoFecha()}</div><div><label>Cargó</label><input value="${usuario}" disabled></div></div>${campoRotar()}
+    ${campoKm(semiDest?u1:u2, !tractorKm)}<div class="fila2"><div>${campoFecha()}</div><div><label>Cargó</label><input value="${usuario}" disabled></div></div>${campoRotar(semiDest && (!b||semiOrig))}
     <label>Observación</label><input id="m-obs" placeholder="Opcional"><div class="err" id="m-err"></div>
     <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confRotar('${u1}','${p1}','${u2}','${p2}',${tractorKm})">Confirmar rotación</button></div>`;
   $('ov').classList.add('show'); $('m-km').addEventListener('input',avisoRotar);
@@ -465,12 +525,13 @@ function abrirRotar(u1,p1,u2,p2){
 async function confRotar(u1,p1,u2,p2,pideKm){
   const a=cubEn(u1,p1), b=cubEn(u2,p2), km=$('m-km').value, rotar=num($('m-rotar').value), fecha=$('m-fecha').value, obs=$('m-obs').value.trim()||null;
   if(pideKm && !km){ $('m-err').textContent='Poné el km actual del camión.'; return; }
-  if(!rotar){ $('m-err').textContent='Poné a cuántos km toca la próxima rotación.'; return; }
+  const rotOpc = esSemiPos(p2) && (!b || esSemiPos(p1));
+  if(!rotar && !rotOpc){ $('m-err').textContent='Poné a cuántos km toca la próxima rotación.'; return; }
   const kmN=km?num(km):null;
   const mover=[[a,u2,p2,u1,p1]]; if(b) mover.push([b,u1,p1,u2,p2]);
   for(const [c,u,p,ua,pa] of mover){
-    let e=(await sb.from('cubiertas').update({unidad:u,posicion:p,fecha_mov:fecha,km_mov:kmN,rotar_cada:rotar}).eq('id',c.id)).error;
-    if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:c.id,fecha,tipo:'rotacion',unidad:u,posicion:p,unidad_ant:ua,posicion_ant:pa,km:kmN,rotar_cada:rotar,obs,usuario}])).error;
+    let e=(await sb.from('cubiertas').update({unidad:u,posicion:p,fecha_mov:fecha,km_mov:kmN,rotar_cada:rotar||null}).eq('id',c.id)).error;
+    if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:c.id,fecha,tipo:'rotacion',unidad:u,posicion:p,unidad_ant:ua,posicion_ant:pa,km:kmN,rotar_cada:rotar||null,obs,usuario}])).error;
     if(e){ $('m-err').textContent='Error: '+e.message; return; }
   }
   cerrarModal(); sel=null; await refrescar();
@@ -482,7 +543,7 @@ function abrirSacar(destino){
   sacarDestino=destino; sacarMotivo=destino==='descarte'?'Corte / rotura':'Rotación'; fotoBlob=null;
   const motivos=['Rotación','Pinchadura','Corte / rotura','Desgaste','Fin de vida útil','A recapar'];
   $('md').innerHTML=`<h4>Sacar cubierta</h4><div class="pz">${sel.unidad} · ${nombrePos(sel.pos)}</div>
-    <div class="mv"><b>${c.serie}</b> · ${[c.marca,c.modelo].filter(Boolean).join(' ')}${e?' · hizo '+mil(e.rec)+' km en esta posición':''}</div>
+    <div class="mv"><b>${c.serie}</b> · ${[c.marca,c.modelo].filter(Boolean).join(' ')}${kmPos(c)?' · hizo '+mil(kmPos(c))+' km en esta posición':''}${kmTxt(c)?' · total de vida '+kmTxt(c):''}</div>
     <label>Motivo</label><div class="chips" id="m-mot">${motivos.map(m=>`<button class="${m===sacarMotivo?'on':''}" onclick="sacarMotivo='${m}';document.querySelectorAll('#m-mot button').forEach(b=>b.classList.toggle('on',b.textContent==='${m}'))">${m}</button>`).join('')}</div>
     <label>Va a</label><div class="dest" id="m-dest"><button data-d="stock" onclick="elegirDestino('stock')">📦 Stock (sigue sirviendo)</button><button data-d="descarte" onclick="elegirDestino('descarte')">🗑️ Descarte</button></div>
     ${campoKm(sel.unidad,semi)}${campoFecha()}
@@ -526,29 +587,32 @@ let editId=null;
 function filtroStock(b){ filtroSt=b.dataset.f; document.querySelectorAll('#st-filt button').forEach(x=>x.classList.toggle('on',x===b)); renderStock(); }
 function renderStock(){
   const q=($('st-buscar').value||'').toLowerCase();
-  const L=cubiertas.filter(c=>c.estado!=='descarte' && (filtroSt==='todas'||c.estado===filtroSt) && (!q||(c.serie+' '+(c.marca||'')+' '+(c.proveedor||'')+' '+(c.cod_recapado||'')).toLowerCase().includes(q)));
+  const L=cubiertas.filter(c=>c.estado!=='descarte' && c.estado!=='baja' && (filtroSt==='todas'||c.estado===filtroSt) && (!q||(c.serie+' '+(c.marca||'')+' '+(c.proveedor||'')+' '+(c.cod_recapado||'')).toLowerCase().includes(q)));
   $('st-tit').textContent=`Stock · ${cubiertas.filter(c=>c.estado==='stock').length} en depósito · ${cubiertas.filter(c=>c.estado==='colocada').length} colocadas`;
   $('st-lista').innerHTML = L.length ? L.map(c=>{ const pr=precios.filter(p=>p.cubierta_id===c.id); return `<div class="lista-row">
-      <div><strong>${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida,c.anio?'Año '+c.anio:null,c.cod_recapado?'Recap. '+c.cod_recapado:null].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}${c.estado==='colocada'?' · 🚛 '+c.unidad+' '+nombrePos(c.posicion):''}${esAdmin&&pr.length?' · '+pr.map(p=>(p.tipo==='recapado'?'recap. ':'')+pesos(p.monto)).join(' + '):''}</span></div>
+      <div><strong>${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida,c.anio?'Año '+c.anio:null,c.cod_recapado?'Recap. '+c.cod_recapado:null].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}${kmTxt(c)?' · '+kmTxt(c):''}${c.estado==='colocada'?' · 🚛 '+c.unidad+' '+nombrePos(c.posicion):''}${esAdmin&&pr.length?' · '+pr.map(p=>(p.tipo==='recapado'?'recap. ':'')+pesos(p.monto)).join(' + '):''}</span></div>
       <div style="white-space:nowrap"><button class="b-edit" onclick="editarCub(${c.id})">Editar</button> <button class="b-edit" onclick="abrirRecapado(${c.id})">Recapado</button></div></div>`; }).join('') : '<p class="nota">Sin cubiertas.</p>';
 }
 function armarSeries(){
   const n=Math.min(20,Math.max(1,parseInt($('f-cant').value)||1)), box=$('f-series'), prev=[...box.querySelectorAll('input')].map(i=>i.value);
   $('f-serie-box').style.visibility = n>1 ? 'hidden' : '';
-  box.innerHTML = n>1 ? '<label>N° de serie de cada una *</label><div class="fila2">'+Array.from({length:n},(_,i)=>`<input class="f-sn" placeholder="Cubierta ${i+1}" value="${(prev[i]||'').replace(/"/g,'')}">`).join('')+'</div>' : '';
+  const prevA=[...box.querySelectorAll('.f-an')].map(i=>i.value);
+  box.innerHTML = n>1 ? '<label>N° de serie y año de cada una *</label>'+Array.from({length:n},(_,i)=>`<div class="f-snrow"><input class="f-sn" placeholder="N° de serie cubierta ${i+1}" value="${(prev[i*2]||'').replace(/"/g,'')}"><input class="f-an" placeholder="Año ej 19/25" value="${(prevA[i]||'').replace(/"/g,'')}"></div>`).join('')+'<div class="nota">Si dejás el año vacío, se usa el del campo "Año" de abajo.</div>' : '';
 }
-function limpiarForm(){ editId=null; ['f-serie','f-marca','f-modelo','f-medida','f-prov','f-frecap','f-precio','f-obs','f-anio','f-codrecap'].forEach(i=>$(i).value=''); $('f-recap').value=0; $('f-err').textContent=''; $('f-cant').value=1; armarSeries(); $('f-cant-box').style.display='';
+function limpiarForm(){ editId=null; ['f-serie','f-marca','f-modelo','f-medida','f-prov','f-frecap','f-precio','f-obs','f-anio','f-codrecap','f-kmprev'].forEach(i=>$(i).value=''); $('f-recap').value=0; $('f-cond').value='nueva'; $('f-kmprev-box').style.display='none'; $('f-err').textContent=''; $('f-cant').value=1; armarSeries(); $('f-cant-box').style.display='';
   $('f-tit').textContent='Alta de cubierta'; $('f-btn').textContent='Agregar al stock'; $('f-cancel').style.display='none'; $('f-serie').disabled=false; }
 function editarCub(id){ const c=cubiertas.find(x=>x.id===id); editId=id;
   $('f-serie').value=c.serie; $('f-marca').value=c.marca||''; $('f-modelo').value=c.modelo||''; $('f-medida').value=c.medida||''; $('f-prov').value=c.proveedor||'';
-  $('f-recap').value=c.recapados||0; $('f-frecap').value=c.fecha_recapado||''; $('f-anio').value=c.anio||''; $('f-codrecap').value=c.cod_recapado||''; $('f-cant').value=1; armarSeries(); $('f-cant-box').style.display='none'; $('f-obs').value=c.obs||''; $('f-precio').value='';
+  $('f-recap').value=c.recapados||0; $('f-frecap').value=c.fecha_recapado||''; $('f-anio').value=c.anio||''; $('f-codrecap').value=c.cod_recapado||''; $('f-cond').value=c.usada?'usada':'nueva'; $('f-kmprev').value=num(c.km_previos)||''; $('f-kmprev-box').style.display=c.usada?'':'none'; $('f-cant').value=1; armarSeries(); $('f-cant-box').style.display='none'; $('f-obs').value=c.obs||''; $('f-precio').value='';
   $('f-tit').textContent='Editar '+c.serie; $('f-btn').textContent='Guardar cambios'; $('f-cancel').style.display='block'; window.scrollTo(0,0); }
 async function guardarCubierta(){
   const d={ marca:$('f-marca').value.trim()||null, modelo:$('f-modelo').value.trim()||null, medida:$('f-medida').value.trim()||null,
     proveedor:$('f-prov').value.trim()||null, recapados:parseInt($('f-recap').value)||0, fecha_recapado:$('f-frecap').value||null, obs:$('f-obs').value.trim()||null,
-    anio:$('f-anio').value.trim()||null, cod_recapado:$('f-codrecap').value.trim().toUpperCase()||null };
+    anio:$('f-anio').value.trim()||null, cod_recapado:$('f-codrecap').value.trim().toUpperCase()||null,
+    usada:$('f-cond').value==='usada', km_previos:$('f-cond').value==='usada'?num($('f-kmprev').value):0 };
   const multi=!editId && (parseInt($('f-cant').value)||1)>1;
   const series = multi ? [...document.querySelectorAll('.f-sn')].map(i=>i.value.trim().toUpperCase()) : [$('f-serie').value.trim().toUpperCase()];
+  const anios = multi ? [...document.querySelectorAll('.f-an')].map(i=>i.value.trim()||d.anio) : [d.anio];
   if(series.some(x=>!x)){ $('f-err').textContent = multi ? 'Completá el N° de serie de todas las cubiertas.' : 'Poné el N° de serie.'; return; }
   if(new Set(series).size!==series.length){ $('f-err').textContent='Hay N° de serie repetidos.'; return; }
   const ya=series.filter(x=>cubiertas.some(c=>c.serie===x && c.id!==editId));
@@ -557,8 +621,8 @@ async function guardarCubierta(){
   let ids=[], e;
   if(editId){ e=(await sb.from('cubiertas').update({...d,serie:series[0]}).eq('id',editId)).error; ids=[editId]; }
   else {
-    const r=await sb.from('cubiertas').insert(series.map(x=>({...d,serie:x,estado:'stock'}))).select('id'); e=r.error;
-    if(!e){ ids=r.data.map(x=>x.id); await sb.from('cubiertas_mov').insert(ids.map(id=>({cubierta_id:id,fecha:hoyISO(),tipo:'alta',motivo:(d.proveedor?'Proveedor: '+d.proveedor:'')+(multi?(d.proveedor?' · ':'')+'Alta de '+series.length+' juntas':'')||null,usuario}))); }
+    const r=await sb.from('cubiertas').insert(series.map((x,i)=>({...d,serie:x,anio:anios[i]||null,estado:'stock'}))).select('id'); e=r.error;
+    if(!e){ ids=r.data.map(x=>x.id); await sb.from('cubiertas_mov').insert(ids.map(id=>({cubierta_id:id,fecha:hoyISO(),tipo:'alta',motivo:[d.proveedor?'Proveedor: '+d.proveedor:'',multi?'Alta de '+series.length+' juntas':'',d.usada?'Usada'+(d.km_previos?' con '+mil(d.km_previos)+' km':''):''].filter(Boolean).join(' · ')||null,usuario}))); }
   }
   if(e){ $('f-err').textContent = (e.message||'').includes('duplicate') ? 'Ya existe una cubierta con ese N° de serie.' : 'Error: '+e.message; return; }
   if(esAdmin && precio>0) await sb.from('cubiertas_precios').insert(ids.map(id=>({cubierta_id:id,tipo:d.recapados&&!editId?'recapado':'compra',monto:precio,fecha:hoyISO()})));
@@ -584,11 +648,36 @@ async function confRecapado(id){
 }
 
 /* ── HISTORIAL ── */
-const TXT = { alta:'Alta en stock', colocacion:'Colocación', rotacion:'Rotación', retiro:'Sacada al stock', descarte:'Descarte', reingreso:'Volvió al stock', recapado:'Recapado', edicion:'Edición' };
+const TXT = { alta:'Alta en stock', colocacion:'Colocación', rotacion:'Rotación', retiro:'Sacada al stock', descarte:'Descarte', reingreso:'Volvió al stock', recapado:'Recapado', edicion:'Edición', servicio:'Servicio', baja:'Baja definitiva' };
 function kmHecho(m, sig){ // km que hizo entre este movimiento y el siguiente
   if(!sig || !m.posicion) return null;
   if(esSemiPos(m.posicion)) return semiKm.filter(s=>s.semi===m.unidad && s.fecha>=m.fecha && s.fecha<sig.fecha).reduce((a,s)=>a+num(s.km),0);
   return (m.km!=null && sig.km!=null) ? num(sig.km)-num(m.km) : null;
+}
+function abrirEditMov(id){
+  const m=movs.find(x=>x.id===id); if(!m) return; const c=cubiertas.find(x=>x.id===m.cubierta_id)||{};
+  $('md').innerHTML=`<h4>Editar movimiento</h4><div class="pz">${c.serie||''} · ${TXT[m.tipo]||m.tipo}${m.unidad||m.unidad_ant?' · '+(m.unidad||m.unidad_ant)+' '+nombrePos(m.posicion||m.posicion_ant):''}</div>
+    <div class="fila2"><div><label>Fecha</label><input id="e-fecha" type="date" value="${m.fecha||''}"></div><div><label>Km del camión</label><input id="e-km" type="number" inputmode="numeric" value="${m.km??''}"></div></div>
+    ${ABRE.includes(m.tipo)?`<label>Próxima rotación en (km)</label><input id="e-rotar" type="number" inputmode="numeric" value="${m.rotar_cada??''}">`:''}
+    <label>Motivo</label><input id="e-mot" value="${(m.motivo||'').replace(/"/g,'&quot;')}">
+    <label>Observación</label><input id="e-obs" value="${(m.obs||'').replace(/"/g,'&quot;')}"><div class="err" id="m-err"></div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#1E6FAF;color:#fff" onclick="confEditMov(${id})">Guardar</button></div>`;
+  $('ov').classList.add('show');
+}
+async function confEditMov(id){
+  const m=movs.find(x=>x.id===id), c=cubiertas.find(x=>x.id===m.cubierta_id)||{};
+  const km=$('e-km').value, upd={fecha:$('e-fecha').value||m.fecha, km:km===''?null:num(km), motivo:$('e-mot').value.trim()||null, obs:$('e-obs').value.trim()||null};
+  if($('e-rotar')) upd.rotar_cada = $('e-rotar').value===''?null:num($('e-rotar').value);
+  let e=(await sb.from('cubiertas_mov').update(upd).eq('id',id)).error;
+  // si es la colocación/rotación vigente, actualiza también los datos de la cubierta
+  const ult=movs.filter(x=>x.cubierta_id===c.id && ABRE.includes(x.tipo)).pop();
+  if(!e && c.estado==='colocada' && ult && ult.id===id && m.unidad===c.unidad && m.posicion===c.posicion){
+    const cu={fecha_mov:upd.fecha, km_mov:upd.km}; if('rotar_cada' in upd) cu.rotar_cada=upd.rotar_cada;
+    e=(await sb.from('cubiertas').update(cu).eq('id',c.id)).error;
+  }
+  if(!e && m.tipo==='baja') e=(await sb.from('cubiertas').update({fecha_baja:upd.fecha}).eq('id',c.id)).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  cerrarModal(); await refrescar();
 }
 function renderHistorial(){
   const q=($('h-buscar').value||'').trim().toLowerCase();
@@ -600,14 +689,14 @@ function renderHistorial(){
   const C=cubiertas.filter(c=>c.serie.toLowerCase().includes(q)).slice(0,10);
   $('h-res').innerHTML = C.length ? C.map(c=>{
     const M=movs.filter(m=>m.cubierta_id===c.id);
-    const total=M.reduce((a,m,i)=>{ const k=kmHecho(m,M[i+1]||(c.estado==='colocada'&&i===M.length-1?null:null)); return a+(k>0?k:0); },0) + (c.estado==='colocada'?(recorrido(c)||0):0);
+    const kv=kmVida(c), total=kv.total;
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:16px">${c.serie}</strong> ${tagCond(c)}<br><span class="nota">${[c.marca,c.modelo,c.medida].filter(Boolean).join(' · ')}${c.proveedor?' · '+c.proveedor:''}</span></div>
-      <div style="text-align:right"><strong>${mil(total)} km</strong><br><span class="nota">recorridos en total</span></div></div>
-      <p class="nota" style="margin:8px 0">Estado: <b>${c.estado==='colocada'?'Colocada en '+c.unidad+' · '+nombrePos(c.posicion):c.estado==='descarte'?'Descarte ('+(c.motivo_baja||'')+')':'En depósito'}</b></p>
-      <div class="tl">${M.slice().reverse().map((m,ri)=>{ const i=M.length-1-ri, k=kmHecho(m,M[i+1]);
-        return `<div class="ev ${m.tipo}"><b>${TXT[m.tipo]}</b>${m.motivo?' · '+m.motivo:''}
+      <div style="text-align:right"><strong>${mil(total)} km</strong><br><span class="nota">recorridos en total${num(c.km_previos)?' (incluye '+mil(c.km_previos)+' que traía)':''}${kv.recap!=null?'<br>'+mil(kv.recap)+' km desde el recapado':''}</span></div></div>
+      <p class="nota" style="margin:8px 0">Estado: <b>${c.estado==='colocada'?'Colocada en '+c.unidad+' · '+nombrePos(c.posicion):c.estado==='descarte'?'Descarte ('+(c.motivo_baja||'')+')':c.estado==='baja'?'Dada de baja: '+(c.destino_final||'')+(c.fecha_baja?' ('+fFecha(c.fecha_baja)+')':''):'En depósito'}</b></p>
+      <div class="tl">${M.slice().reverse().map((m,ri)=>{ const i=M.length-1-ri, sig=ABRE.includes(m.tipo)?M.slice(i+1).find(x=>CIERRA.includes(x.tipo)):null, k=sig?kmHecho(m,sig):null;
+        return `<div class="ev ${m.tipo}"><button class="ed" onclick="abrirEditMov(${m.id})">✏️ Editar</button><b>${TXT[m.tipo]||m.tipo}</b>${m.motivo?' · '+m.motivo:''}
           <div>${fFecha(m.fecha)}${m.unidad?' · '+m.unidad+' '+nombrePos(m.posicion):''}${m.unidad_ant&&m.tipo!=='rotacion'?' · desde '+m.unidad_ant+' '+nombrePos(m.posicion_ant):''}${m.tipo==='rotacion'?' (venía de '+m.unidad_ant+' '+nombrePos(m.posicion_ant)+')':''}</div>
-          <div>${m.km?mil(m.km)+' km camión':''}${m.rotar_cada?' · rotar cada '+mil(m.rotar_cada)+' km':''}${k>0?' · hizo '+mil(k)+' km ahí':''}${m.usuario?' · '+m.usuario:''}</div>
+          <div>${[m.km?mil(m.km)+' km camión':'',m.rotar_cada?'rotar cada '+mil(m.rotar_cada)+' km':'',k>0?'hizo '+mil(k)+' km ahí':'',m.usuario||''].filter(Boolean).join(' · ')}</div>
           ${m.obs?`<div>📝 ${m.obs}</div>`:''}${m.foto?`<div><button class="b-edit" style="margin-top:4px" onclick="verFoto('${m.foto}')">📷 Ver foto</button></div>`:''}</div>`; }).join('')}</div></div>`; }).join('') : '<div class="card nota">No hay cubiertas con ese número.</div>';
 }
 async function verFoto(path){
@@ -618,13 +707,47 @@ async function verFoto(path){
 }
 
 /* ── DESCARTE ── */
+let verBajas=false;
 function renderDescarte(){
-  const D=cubiertas.filter(c=>c.estado==='descarte');
+  const D=cubiertas.filter(c=>c.estado==='descarte'), B=cubiertas.filter(c=>c.estado==='baja');
   $('d-tit').textContent='Cubiertas en descarte · '+D.length;
-  $('d-lista').innerHTML = D.length ? D.map(c=>{ const m=movs.filter(x=>x.cubierta_id===c.id&&x.tipo==='descarte').pop()||{}; return `<div class="lista-row">
+  $('d-lista').innerHTML = (D.length ? D.map(c=>{ const m=movs.filter(x=>x.cubierta_id===c.id&&x.tipo==='descarte').pop()||{}; return `<div class="lista-row">
       <div><strong>${c.serie}</strong> <span class="tag" style="background:#FCEBEB;color:#A32D2D">${c.motivo_baja||'Descarte'}</span><br>
-        <span class="nota">${[c.marca,c.modelo].filter(Boolean).join(' · ')} · ${fFecha(m.fecha)}${m.unidad_ant?' · sacada de '+m.unidad_ant+' '+nombrePos(m.posicion_ant):''}${m.obs?' · '+m.obs:''}</span></div>
-      <div style="white-space:nowrap">${m.foto?`<button class="b-edit" onclick="verFoto('${m.foto}')">📷</button> `:''}<button class="b-edit" onclick="$('h-buscar').value='${c.serie}';ver('historial',document.querySelectorAll('.tab')[3])">Historial</button> <button class="b-edit" style="border-color:#3B6D11;color:#27500A;background:#EAF3DE" onclick="devolver(${c.id})">↩ Al stock</button></div></div>`; }).join('') : '<p class="nota">No hay cubiertas en descarte.</p>';
+        <span class="nota">${[c.marca,c.modelo].filter(Boolean).join(' · ')} · ${fFecha(m.fecha)}${m.unidad_ant?' · sacada de '+m.unidad_ant+' '+nombrePos(m.posicion_ant):''}${kmTxt(c)?' · '+kmTxt(c):''}${m.obs?' · '+m.obs:''}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${m.foto?`<button class="b-edit" onclick="verFoto('${m.foto}')">📷</button>`:''}<button class="b-edit" onclick="$('h-buscar').value='${c.serie}';ver('historial',document.querySelectorAll('.tab')[3])">Historial</button><button class="b-edit" style="border-color:#3B6D11;color:#27500A;background:#EAF3DE" onclick="devolver(${c.id})">↩ Al stock</button><button class="b-edit" onclick="abrirBaja(${c.id})">📍 Destino</button><button class="b-del" onclick="borrarCub(${c.id})">Borrar</button></div></div>`; }).join('') : '<p class="nota">No hay cubiertas en descarte.</p>')
+    + (B.length ? `<p class="nota" style="margin-top:12px"><a style="color:#1E6FAF;cursor:pointer" onclick="verBajas=!verBajas;renderDescarte()">${verBajas?'▾ Ocultar':'▸ Ver'} las dadas de baja (${B.length})</a></p>`
+      + (verBajas ? B.map(c=>`<div class="lista-row"><div><strong>${c.serie}</strong> <span class="tag" style="background:#eee;color:#444">${c.destino_final||'Baja'}</span><br><span class="nota">${[c.marca,c.modelo].filter(Boolean).join(' · ')}${c.fecha_baja?' · '+fFecha(c.fecha_baja):''}${kmTxt(c)?' · '+kmTxt(c):''}</span></div>
+          <div style="white-space:nowrap"><button class="b-edit" onclick="$('h-buscar').value='${c.serie}';ver('historial',document.querySelectorAll('.tab')[3])">Historial</button> <button class="b-edit" onclick="volverDescarte(${c.id})">↩ A descarte</button></div></div>`).join('') : '') : '');
+}
+let bajaDest='Tirada';
+function abrirBaja(id){
+  const c=cubiertas.find(x=>x.id===id); bajaDest='Tirada';
+  const ops=['Tirada','Vendida','Recapadora','Otro'];
+  $('md').innerHTML=`<h4>Destino final</h4><div class="pz">${c.serie} · ${[c.marca,c.modelo].filter(Boolean).join(' ')}</div>
+    <label>¿Qué pasó con la cubierta?</label><div class="chips" id="b-dest">${ops.map(o=>`<button class="${o===bajaDest?'on':''}" onclick="bajaDest='${o}';document.querySelectorAll('#b-dest button').forEach(b=>b.classList.toggle('on',b.textContent==='${o}'))">${o}</button>`).join('')}</div>
+    ${campoFecha()}<label>Detalle <span style="font-weight:400;color:#888">(opcional: a quién, cuánto, etc.)</span></label><input id="m-obs"><div class="err" id="m-err"></div>
+    <div class="nota">Sale de la lista de descarte pero conserva su historial y sus km.</div>
+    <div class="bt"><button class="btn" style="border:1px solid #ccc;background:#fff" onclick="cerrarModal()">Cancelar</button><button class="btn" style="background:#444;color:#fff" onclick="confBaja(${id})">Dar de baja</button></div>`;
+  $('ov').classList.add('show');
+}
+async function confBaja(id){
+  const f=$('m-fecha').value||hoyISO(), obs=$('m-obs').value.trim()||null, dest=bajaDest+(obs?' · '+obs:'');
+  let e=(await sb.from('cubiertas').update({estado:'baja',destino_final:dest,fecha_baja:f}).eq('id',id)).error;
+  if(!e) e=(await sb.from('cubiertas_mov').insert([{cubierta_id:id,fecha:f,tipo:'baja',motivo:bajaDest,obs,usuario}])).error;
+  if(e){ $('m-err').textContent='Error: '+e.message; return; }
+  cerrarModal(); await refrescar();
+}
+async function volverDescarte(id){
+  const c=cubiertas.find(x=>x.id===id); if(!confirm('¿Volver '+c.serie+' a la lista de descarte?')) return;
+  const e=(await sb.from('cubiertas').update({estado:'descarte',destino_final:null,fecha_baja:null}).eq('id',id)).error;
+  if(e){ alert(e.message); return; } await refrescar();
+}
+async function borrarCub(id){
+  const c=cubiertas.find(x=>x.id===id);
+  if(!confirm('¿BORRAR '+c.serie+' del sistema?\n\nSe borra con todo su historial y no se puede recuperar. Si solo querés sacarla de la lista, usá "📍 Destino".')) return;
+  if(!confirm('Confirmá de nuevo: ¿borrar '+c.serie+' para siempre?')) return;
+  const e=(await sb.from('cubiertas').delete().eq('id',id)).error;
+  if(e){ alert(e.message); return; } await refrescar();
 }
 async function devolver(id){
   const c=cubiertas.find(x=>x.id===id); if(!confirm('¿Devolver '+c.serie+' al stock?')) return;
